@@ -16,6 +16,7 @@ const WStore = (() => {
       { eyebrow: "A NEW SEASON OF STYLE", line1: "Your walls,", line2: "your expression.", text: "Find the perfect piece to bring your room together.", button: "SHOP WALL ART", link: "#categories", image: "https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=2000&q=85" },
       { eyebrow: "MADE TO MAKE YOU FEEL", line1: "Bring your space", line2: "to life.", text: "Discover art that makes every day feel a little more special.", button: "DISCOVER MORE", link: "#bestsellers", image: "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=2000&q=85" }
     ],
+    offer: { eyebrow: "A LITTLE SOMETHING FOR YOU", line1: "Make your walls", line2: "more wonderful.", text: "Explore the collection and find a piece you'll love coming home to.", button: "SHOP THE COLLECTION", link: "#categories", image: "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1400&q=85" },
     categoryThemes: {
       "single-panel": ["Flower Design", "Sun & Moon", "Abstract", "Nature", "Animals"],
       "three-panel": ["Flower Design", "Sun & Moon", "Landscape", "Abstract", "Nature"],
@@ -38,10 +39,29 @@ const WStore = (() => {
       merged.categoryThemes = { ...clone(defaults.categoryThemes), ...(saved.categoryThemes || {}) };
       merged.products = (saved.products || []).map(p => ({ category: "single-panel", theme: "Uncategorised", ...p }));
       merged.discount = { ...clone(defaults.discount), ...(saved.discount || {}) };
+      merged.offer = { ...clone(defaults.offer), ...(saved.offer || {}) };
       return merged;
     } catch (e) { return clone(defaults); }
   }
   function save(data) { localStorage.setItem(KEY, JSON.stringify(data)); }
+  // Scrolling announcement bar (right to left)
+  function announce(text) {
+    const el = document.getElementById("announcement");
+    if (!el) return;
+    const t = String(text || "").trim();
+    if (!t) { el.hidden = true; return; }
+    el.hidden = false; el.textContent = "";
+    const track = document.createElement("div"); track.className = "announce-track";
+    const a = document.createElement("div"); a.className = "announce-group";
+    track.append(a); el.append(track);
+    for (let i = 0; i < 40; i++) {
+      const s = document.createElement("span"); s.textContent = t; a.append(s);
+      if (i >= 1 && a.offsetWidth >= window.innerWidth) break;
+    }
+    const b = a.cloneNode(true); b.setAttribute("aria-hidden", "true"); track.append(b);
+    const speed = () => { track.style.animationDuration = Math.max(12, a.offsetWidth / 60) + "s"; };
+    speed(); window.addEventListener("load", speed);
+  }
   function reset() { localStorage.removeItem(KEY); }
-  return { load, save, reset, defaults: () => clone(defaults) };
+  return { load, save, reset, announce, defaults: () => clone(defaults) };
 })();

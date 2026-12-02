@@ -198,6 +198,25 @@ $("#save-hero").addEventListener("click", () => persist("Slides saved"));
 function renderDiscount(){const d=data.discount||{enabled:false,minItems:3,percentage:10};$("#discount-enabled").checked=!!d.enabled;$("#discount-min-items").value=d.minItems??3;$("#discount-percentage").value=d.percentage??10;}
 $("#save-discount").addEventListener("click",()=>{const minItems=Math.max(1,Math.floor(Number($("#discount-min-items").value)||1)),percentage=Math.min(100,Math.max(0,Number($("#discount-percentage").value)||0));data.discount={enabled:$("#discount-enabled").checked,minItems,percentage};persist("Discount rule saved");});
 
+// ---------- Offer banner ----------
+function renderOffer() {
+  const o = data.offer || {};
+  $$("[data-o]").forEach(i => i.value = o[i.dataset.o] ?? "");
+  $("#offer-preview").style.backgroundImage = safeUrl(o.image) ? `url('${safeUrl(o.image).replace(/'/g, "%27")}')` : "none";
+}
+$("#view-offer").addEventListener("input", e => {
+  const f = e.target.dataset.o; if (!f) return;
+  data.offer = data.offer || {}; data.offer[f] = e.target.value;
+  if (f === "image") $("#offer-preview").style.backgroundImage = safeUrl(e.target.value) ? `url('${safeUrl(e.target.value).replace(/'/g, "%27")}')` : "none";
+});
+$("#offer-file").addEventListener("change", async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { data.offer = data.offer || {}; data.offer.image = await fileToDataUrl(f, 1400, 0.8); renderOffer(); toast("Photo added. Select “Save banner” to publish."); }
+  catch { toast("Could not read that image."); }
+  e.target.value = "";
+});
+$("#save-offer").addEventListener("click", () => persist("Offer banner saved"));
+
 // ---------- Settings ----------
 function renderSettings() { $$("[data-s]").forEach(i => i.value = data[i.dataset.s] ?? ""); }
 $("#save-settings").addEventListener("click", () => {
@@ -233,4 +252,4 @@ $("#reset").addEventListener("click", () => {
   if (confirm("Reset products, slides and settings to the original defaults?")) { WStore.reset(); data = WStore.load(); renderAll(); toast("Reset to defaults"); }
 });
 
-function renderAll() { renderProducts(); renderHero(); renderSettings(); renderThemeManager(); renderDiscount(); }
+function renderAll() { renderProducts(); renderHero(); renderSettings(); renderThemeManager(); renderDiscount(); renderOffer(); }

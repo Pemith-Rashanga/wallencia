@@ -31,6 +31,7 @@
       <nav class="tabs" aria-label="Admin sections">
         <button class="tab active" data-tab="products">Products</button>
         <button class="tab" data-tab="hero">Hero slides</button>
+        <button class="tab" data-tab="offer">Offer banner</button>
         <button class="tab" data-tab="reviews">Customer Feedback</button>
         <button class="tab" data-tab="discounts">Discounts</button>
         <button class="tab" data-tab="settings">Settings</button>
@@ -74,6 +75,32 @@
         <div id="hero-list" class="stack"></div>
       </section>
 
+      <!-- OFFER BANNER -->
+      <section class="view" id="view-offer" hidden>
+        <div class="view-head">
+          <div><h1>Offer banner</h1><p class="sub">The “Make your walls more wonderful” section on the home page.</p></div>
+          <button class="btn dark" id="save-offer">Save banner</button>
+        </div>
+        <div class="card slide-card">
+          <div>
+            <div class="preview-box" id="offer-preview"></div>
+            <label class="btn ghost small file-btn" style="margin-top:10px">Upload photo<input type="file" id="offer-file" accept="image/*" hidden></label>
+          </div>
+          <div class="slide-fields">
+            <label class="wide">Image link<input data-o="image" placeholder="https://..."></label>
+            <label class="wide">Small heading<input data-o="eyebrow"></label>
+            <label>Title line 1<input data-o="line1"></label>
+            <label>Title line 2 (italic)<input data-o="line2"></label>
+            <label class="wide">Description<input data-o="text"></label>
+            <label>Button text<input data-o="button"></label>
+            <label>Button goes to<select data-o="link" id="offer-link">
+              <option value="#categories">Collections</option><option value="#bestsellers">Bestsellers</option><option value="#about">Our story</option><option value="#contact">Contact</option>
+              <option value="collection.html?category=single-panel">Single Panel Art</option><option value="collection.html?category=three-panel">3 Panel Art</option><option value="collection.html?category=four-panel">4 Panel Art</option><option value="collection.html?category=five-panel">5 Panel Art</option>
+            </select></label>
+          </div>
+        </div>
+      </section>
+
       <!-- CUSTOMER FEEDBACK -->
       <section class="view" id="view-reviews" hidden>
         <div class="view-head">
@@ -102,7 +129,7 @@
           <button class="btn dark" id="save-settings">Save settings</button>
         </div>
         <div class="card form-grid" id="settings-form">
-          <label class="wide">Announcement bar text<input data-s="announcement"></label>
+          <label class="wide">Announcement bar text <small>(scrolls across the top of every page)</small><input data-s="announcement"></label>
           <label>WhatsApp number<input data-s="whatsapp" inputmode="numeric" placeholder="94771234567"><small>Country code first, digits only. No + or spaces.</small></label>
           <label>WhatsApp first message<input data-s="whatsappMessage"></label>
           <label>Email<input data-s="email" type="email"></label>
