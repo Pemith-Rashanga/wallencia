@@ -25,10 +25,12 @@
   </style>
 </head>
 <body>
+  <div id="page-loader" aria-hidden="true"><span class="loader-brand">wallencia<span>.</span></span></div>
+  <script>try{if(sessionStorage.getItem("w_seen"))document.getElementById("page-loader").classList.add("plain")}catch(e){}</script>
   <div class="announcement" id="announcement">A little art makes a big difference — explore our latest collection</div>
   <header class="site-header">
     <a class="brand" href="index.html">wallencia<span>.</span></a>
-    <nav class="right-nav"><a href="index.html#categories">COLLECTIONS</a><a href="index.html#contact">CONTACT</a><a href="cart.html">CART <span class="cart-count">0</span></a></nav>
+    <nav class="right-nav"><a href="index.html#categories">COLLECTIONS</a><a href="index.html#contact">CONTACT</a><a class="icon-button cart-button" href="cart.html" aria-label="Shopping cart">♧ <span class="cart-count">0</span></a></nav>
   </header>
   <main>
     <section class="collection-hero">
@@ -48,5 +50,5 @@
   <footer class="site-footer"><div class="footer-bottom"><span>© Wallencia</span><a href="index.html">Back to home ↑</a></div></footer>
   <script src="store.js"></script>
   <script src="collection.js"></script>
-</body>
+<script src="transition.js"></script></body>
 </html>

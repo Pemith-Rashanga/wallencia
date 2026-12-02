@@ -11,6 +11,8 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <div id="page-loader" aria-hidden="true"><span class="loader-brand">wallencia<span>.</span></span></div>
+  <script>try{if(sessionStorage.getItem("w_seen"))document.getElementById("page-loader").classList.add("plain")}catch(e){}</script>
   <div class="announcement" id="announcement">A little art makes a big difference — explore our latest collection</div>
 
   <header class="site-header">
@@ -24,7 +26,6 @@
     <nav class="right-nav" aria-label="Customer navigation">
       <a href="#contact">CONTACT</a>
       <button class="icon-button search-toggle" aria-label="Search">⌕</button>
-      <button class="icon-button" aria-label="Account">♙</button>
       <a class="icon-button cart-button" href="cart.html" aria-label="Shopping cart">♧ <span class="cart-count">0</span></a>
     </nav>
   </header>
@@ -181,5 +182,5 @@
   <div class="toast" role="status" aria-live="polite"></div>
   <script src="store.js"></script>
   <script src="script.js"></script>
-</body>
+<script src="transition.js"></script></body>
 </html>

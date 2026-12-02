@@ -197,3 +197,21 @@ h1 em, h2 em { font-weight: 400; }
 
 /* Cart, free delivery and direct order actions */
 .delivery-note{font-size:.72rem;color:#58705b;font-weight:700;letter-spacing:.1em;margin:6px 0}.product-order{width:100%;margin-top:8px;padding:11px 12px;border:0;background:var(--brown);color:#fff;letter-spacing:.1em;font:inherit;font-size:.72rem;cursor:pointer}.product-order:hover,.quick-add:hover{opacity:.86}.cart-button{text-decoration:none;position:relative}.cart-button .cart-count{display:inline-grid;place-items:center}
+
+/* Mobile: keep the cart icon visible (was hidden by ".right-nav > a") */
+.right-nav > a.cart-button { display: inline-block; }
+
+/* Page loader + smooth page transitions */
+#page-loader { position: fixed; inset: 0; z-index: 9999; background: var(--ivory); display: grid; place-items: center; opacity: 1; visibility: visible; transition: opacity .45s ease, visibility .45s ease; animation: loaderFailsafe .01s 4s forwards; }
+#page-loader.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+#page-loader.leaving { animation: none; transition-duration: .35s; }
+#page-loader .loader-brand { font: 500 clamp(2.4rem, 10vw, 3.8rem) var(--serif); color: var(--brown); letter-spacing: -.01em; animation: loaderPulse 1.6s ease-in-out infinite; }
+#page-loader .loader-brand span { color: var(--olive); }
+main { animation: pageIn .6s ease both; }
+@keyframes pageIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes loaderPulse { 0%,100% { opacity: .45; transform: scale(.98); } 50% { opacity: 1; transform: scale(1); } }
+@keyframes loaderFailsafe { to { opacity: 0; visibility: hidden; pointer-events: none; } }
+@media (prefers-reduced-motion: reduce) { #page-loader .loader-brand, main { animation: none; } }
+
+/* Brand text only on the very first load; later pages use a plain fade */
+#page-loader.plain .loader-brand { opacity: 0; animation: none; }
