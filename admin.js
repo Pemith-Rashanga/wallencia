@@ -198,6 +198,98 @@ $("#save-hero").addEventListener("click", () => persist("Slides saved"));
 function renderDiscount(){const d=data.discount||{enabled:false,minItems:3,percentage:10};$("#discount-enabled").checked=!!d.enabled;$("#discount-min-items").value=d.minItems??3;$("#discount-percentage").value=d.percentage??10;}
 $("#save-discount").addEventListener("click",()=>{const minItems=Math.max(1,Math.floor(Number($("#discount-min-items").value)||1)),percentage=Math.min(100,Math.max(0,Number($("#discount-percentage").value)||0));data.discount={enabled:$("#discount-enabled").checked,minItems,percentage};persist("Discount rule saved");});
 
+// ---------- Customer feedback ----------
+const safeMedia = u => /^(https?:|data:(image|audio)\/)/i.test(u || "") ? u : "";
+const rdlg = $("#review-dialog");
+const clampRating = v => Math.max(1, Math.min(5, Number(v) || 5));
+function renderReviewHeading() { const h = data.reviewsHeading || {}; $$("[data-h]").forEach(i => i.value = h[i.dataset.h] ?? ""); }
+$("#save-review-heading").addEventListener("click", () => {
+  data.reviewsHeading = data.reviewsHeading || {};
+  $$("[data-h]").forEach(i => data.reviewsHeading[i.dataset.h] = i.value.trim());
+  persist("Heading saved");
+});
+function renderReviews() {
+  const list = Array.isArray(data.reviews) ? data.reviews : [];
+  $("#review-count").textContent = list.length ? `${list.length} feedback${list.length === 1 ? "" : "s"} shown on the home page` : "Manage the reviews shown in “Spaces made special.”";
+  $("#review-list").innerHTML = list.length ? list.map(r => {
+    const n = clampRating(r.rating);
+    return `<article class="card review-admin-item">
+      ${safeMedia(r.image) ? `<img class="thumb" src="${esc(safeMedia(r.image))}" alt="">` : `<div class="thumb ph">${esc((r.name || "?").trim().charAt(0).toUpperCase())}</div>`}
+      <div class="review-admin-body">
+        <div class="stars-admin" aria-label="${n} out of 5 stars">${"★".repeat(n)}${"☆".repeat(5 - n)}</div>
+        <p>“${esc(r.text)}”</p>
+        <small>— ${esc(r.name)}${r.city ? `, ${esc(r.city)}` : ""}</small>
+        ${safeMedia(r.audio) ? `<audio controls preload="none" src="${esc(safeMedia(r.audio))}"></audio>` : ""}
+      </div>
+      <div class="row-actions">
+        <button class="btn ghost small" data-redit="${esc(r.id)}">Edit</button>
+        <button class="btn danger small" data-rdel="${esc(r.id)}">Delete</button>
+      </div>
+    </article>`;
+  }).join("") : `<div class="card empty">No feedback yet. Select “Add feedback” to create one.</div>`;
+}
+function setReviewPhoto(src) {
+  const img = $("#r-photo-preview"); $("#r-photo").value = src || "";
+  img.hidden = !src; img.src = src || ""; $("#r-photo-clear").hidden = !src;
+}
+function setReviewAudio(src) {
+  const au = $("#r-audio-preview"); $("#r-audio").value = src || "";
+  au.hidden = !src; au.removeAttribute("src"); if (src) au.src = src; $("#r-audio-clear").hidden = !src;
+}
+function openReview(r) {
+  $("#review-dialog-title").textContent = r ? "Edit customer feedback" : "Add customer feedback";
+  $("#r-id").value = r?.id || "";
+  $("#r-name").value = r?.name || "";
+  $("#r-city").value = r?.city || "";
+  $("#r-rating").value = String(clampRating(r?.rating));
+  $("#r-text").value = r?.text || "";
+  $("#r-photo-file").value = ""; $("#r-audio-file").value = ""; $("#r-error").textContent = "";
+  setReviewPhoto(safeMedia(r?.image)); setReviewAudio(safeMedia(r?.audio));
+  rdlg.showModal();
+}
+$("#add-review").addEventListener("click", () => openReview(null));
+$("#r-cancel").addEventListener("click", () => rdlg.close());
+$("#r-photo-clear").addEventListener("click", () => { setReviewPhoto(""); $("#r-photo-file").value = ""; });
+$("#r-audio-clear").addEventListener("click", () => { setReviewAudio(""); $("#r-audio-file").value = ""; });
+$("#r-photo-file").addEventListener("change", async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { setReviewPhoto(await fileToDataUrl(f, 700, 0.8)); $("#r-error").textContent = ""; }
+  catch { $("#r-error").textContent = "Could not read that photo. Try a JPG or PNG."; }
+});
+const audioMimes = { mp3: "audio/mpeg", m4a: "audio/mp4", mp4: "audio/mp4", aac: "audio/aac", wav: "audio/wav", ogg: "audio/ogg", opus: "audio/ogg", oga: "audio/ogg", webm: "audio/webm", amr: "audio/amr" };
+$("#r-audio-file").addEventListener("change", e => {
+  const f = e.target.files[0]; if (!f) return;
+  if (f.size > 1024 * 1024) { $("#r-error").textContent = "That voice message is over 1 MB. Use a shorter one."; e.target.value = ""; return; }
+  const ext = (f.name.split(".").pop() || "").toLowerCase();
+  const mime = f.type && f.type.startsWith("audio/") ? f.type : (audioMimes[ext] || "audio/mpeg");
+  const reader = new FileReader();
+  reader.onerror = () => { $("#r-error").textContent = "Could not read that audio file."; };
+  reader.onload = () => { setReviewAudio(String(reader.result).replace(/^data:[^;,]*/, `data:${mime}`)); $("#r-error").textContent = ""; };
+  reader.readAsDataURL(f);
+});
+$("#review-form").addEventListener("submit", e => {
+  e.preventDefault();
+  const item = { id: $("#r-id").value || "r" + Date.now(), name: $("#r-name").value.trim(), city: $("#r-city").value.trim(), rating: clampRating($("#r-rating").value), text: $("#r-text").value.trim(), image: $("#r-photo").value, audio: $("#r-audio").value };
+  if (!item.name || !item.text) { $("#r-error").textContent = "Add the customer name and their feedback."; return; }
+  const before = JSON.stringify(data.reviews || []);
+  data.reviews = Array.isArray(data.reviews) ? data.reviews : [];
+  const i = data.reviews.findIndex(r => r.id === item.id);
+  if (i >= 0) data.reviews[i] = item; else data.reviews.push(item);
+  if (persist(i >= 0 ? "Feedback updated" : "Feedback added")) { rdlg.close(); renderReviews(); }
+  else { data.reviews = JSON.parse(before); $("#r-error").textContent = "Browser storage is full. Use a smaller photo or a shorter voice message."; }
+});
+$("#review-list").addEventListener("click", e => {
+  const edit = e.target.closest("[data-redit]"), del = e.target.closest("[data-rdel]");
+  if (edit) openReview(data.reviews.find(r => r.id === edit.dataset.redit));
+  if (del) {
+    const r = data.reviews.find(x => x.id === del.dataset.rdel);
+    if (r && confirm(`Delete feedback from “${r.name}”? This can't be undone.`)) {
+      data.reviews = data.reviews.filter(x => x.id !== r.id);
+      if (persist("Feedback deleted")) renderReviews();
+    }
+  }
+});
+
 // ---------- Offer banner ----------
 function renderOffer() {
   const o = data.offer || {};
@@ -252,4 +344,4 @@ $("#reset").addEventListener("click", () => {
   if (confirm("Reset products, slides and settings to the original defaults?")) { WStore.reset(); data = WStore.load(); renderAll(); toast("Reset to defaults"); }
 });
 
-function renderAll() { renderProducts(); renderHero(); renderSettings(); renderThemeManager(); renderDiscount(); renderOffer(); }
+function renderAll() { renderProducts(); renderHero(); renderSettings(); renderThemeManager(); renderDiscount(); renderOffer(); renderReviews(); renderReviewHeading(); }

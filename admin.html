@@ -107,6 +107,11 @@
           <div><h1>Customer Feedback</h1><p class="sub" id="review-count">Manage the reviews shown in “Spaces made special.”</p></div>
           <button class="btn dark" id="add-review">Add feedback</button>
         </div>
+        <div class="card form-grid" id="review-heading-form">
+          <label>Small heading<input data-h="eyebrow" maxlength="40"></label>
+          <label>Section title<input data-h="title" maxlength="80"></label>
+          <div class="wide"><button class="btn ghost" id="save-review-heading" type="button">Save heading</button></div>
+        </div>
         <div class="review-admin-list" id="review-list"></div>
         <p class="sub">Photos are compressed before saving. Keep voice messages under 1 MB because this demo stores content in this browser.</p>
       </section>
@@ -193,9 +198,11 @@
       <label>Customer photo (optional)<input type="file" id="r-photo-file" accept="image/*"></label>
       <input type="hidden" id="r-photo">
       <img id="r-photo-preview" class="preview" alt="Customer photo preview" hidden>
+      <button type="button" class="btn ghost small" id="r-photo-clear" hidden>Remove photo</button>
       <label>Voice message (optional)<input type="file" id="r-audio-file" accept="audio/*"></label>
       <input type="hidden" id="r-audio">
       <audio id="r-audio-preview" controls hidden></audio>
+      <button type="button" class="btn ghost small" id="r-audio-clear" hidden>Remove voice message</button>
       <p class="form-error" id="r-error" role="alert"></p>
       <div class="dialog-actions"><button type="button" class="btn ghost" id="r-cancel">Cancel</button><button type="submit" class="btn dark">Save feedback</button></div>
     </form>
