@@ -43,10 +43,17 @@ if (data.heroes.length) {
 })();
 
 // Customer feedback managed from the admin panel
+{
+  const h = data.reviewsHeading || {};
+  if (h.eyebrow) document.querySelector("#reviews-eyebrow").textContent = h.eyebrow;
+  if (h.title) document.querySelector("#reviews-title").textContent = h.title;
+}
 const reviewGrid = document.querySelector("#review-grid");
 const safeMediaUrl = u => /^(https?:|data:(image|audio)\/)/i.test(u || "") ? u : "";
 function renderReviews() {
-  const reviews = Array.isArray(data.reviews) ? data.reviews : [];
+  const allReviews = Array.isArray(data.reviews) ? data.reviews : [];
+  const reviews = allReviews.slice(0, 3);
+  document.querySelector("#reviews-more").hidden = allReviews.length <= 3;
   reviewGrid.innerHTML = reviews.length ? reviews.map(r => `
     <blockquote class="review-card">
       ${safeMediaUrl(r.image) ? `<img class="review-photo" src="${esc(safeMediaUrl(r.image))}" alt="Photo of ${esc(r.name)}">` : ""}

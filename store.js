@@ -17,6 +17,12 @@ const WStore = (() => {
       { eyebrow: "MADE TO MAKE YOU FEEL", line1: "Bring your space", line2: "to life.", text: "Discover art that makes every day feel a little more special.", button: "DISCOVER MORE", link: "#bestsellers", image: "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=2000&q=85" }
     ],
     offer: { eyebrow: "A LITTLE SOMETHING FOR YOU", line1: "Make your walls", line2: "more wonderful.", text: "Explore the collection and find a piece you'll love coming home to.", button: "SHOP THE COLLECTION", link: "#categories", image: "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1400&q=85" },
+    reviewsHeading: { eyebrow: "KIND WORDS", title: "Spaces made special." },
+    reviews: [
+      { id: "r1", name: "Nadeesha", city: "Colombo", rating: 5, text: "The quality is beautiful and it completely changed the feeling of our living room.", image: "", audio: "" },
+      { id: "r2", name: "Kavindu", city: "Galle", rating: 5, text: "Exactly what I was looking for. The colours and finish are even better in person.", image: "", audio: "" },
+      { id: "r3", name: "Amaya", city: "Negombo", rating: 5, text: "Ordering was easy and the wall art looks amazing in our home.", image: "", audio: "" }
+    ],
     categoryThemes: {
       "single-panel": ["Flower Design", "Sun & Moon", "Abstract", "Nature", "Animals"],
       "three-panel": ["Flower Design", "Sun & Moon", "Landscape", "Abstract", "Nature"],
