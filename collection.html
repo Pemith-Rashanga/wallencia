@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Explore the Wallencia wall art collection.">
+  <title>Collection | Wallencia</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .collection-hero{padding:58px 5.5% 28px;background:var(--cream,#f5f2e9)}
+    .collection-hero h1{font:500 clamp(2.2rem,5vw,4rem)/1.1 'Playfair Display',serif;margin:8px 0 12px}
+    .collection-hero p:last-child{max-width:620px;color:#68645d}
+    .collection-content{padding:28px 5.5% 80px}
+    .collection-meta{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:24px;color:#777;font-size:.85rem}
+    .collection-tools{display:grid;grid-template-columns:minmax(220px,1fr) minmax(180px,260px);gap:14px;margin:0 0 24px}.collection-tools input,.collection-tools select{width:100%;padding:13px 14px;border:1px solid var(--taupe);background:#fbf9f4;color:var(--ink);border-radius:5px;font:inherit}.collection-products{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 18px}
+    .collection-products .product-card img{width:100%;aspect-ratio:4/5;object-fit:cover;display:block}
+    .collection-products .product-image{position:relative;overflow:hidden;background:#eee}
+    .delivery-note{font-size:.75rem;color:#58705b;font-weight:700;letter-spacing:.08em;margin:6px 0}.product-order{width:100%;margin-top:8px;padding:11px;border:0;background:var(--brown);color:white;letter-spacing:.1em;font:inherit;font-size:.75rem;cursor:pointer}.collection-empty{padding:55px 20px;text-align:center;background:#f5f2e9;color:#777;grid-column:1/-1}
+    @media(max-width:600px){.collection-tools{grid-template-columns:1fr}}
+    @media(max-width:900px){.collection-products{grid-template-columns:repeat(3,minmax(0,1fr))}}
+    @media(max-width:600px){.collection-products{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}.collection-hero{padding-top:38px}}
+  </style>
+</head>
+<body>
+  <div class="announcement" id="announcement">A little art makes a big difference — explore our latest collection</div>
+  <header class="site-header">
+    <a class="brand" href="index.html">wallencia<span>.</span></a>
+    <nav class="right-nav"><a href="index.html#categories">COLLECTIONS</a><a href="index.html#contact">CONTACT</a><a href="cart.html">CART <span class="cart-count">0</span></a></nav>
+  </header>
+  <main>
+    <section class="collection-hero">
+      <p class="eyebrow">FIND YOUR STYLE</p>
+      <h1 id="collection-title">Explore collection</h1>
+      <p>Discover artwork selected to bring your walls and your space to life.</p>
+    </section>
+    <section class="collection-content">
+      <div class="collection-meta"><span id="collection-count">0 artworks</span><a class="text-link" href="index.html#categories">← ALL COLLECTIONS</a></div>
+      <div class="collection-tools">
+        <input type="search" id="artwork-search" placeholder="Search artwork by name..." aria-label="Search artwork by name">
+        <select id="theme-filter" aria-label="Filter by artwork category"><option value="all">All artwork categories</option></select>
+      </div>
+      <div class="collection-products product-grid" id="collection-products"></div>
+    </section>
+  </main>
+  <footer class="site-footer"><div class="footer-bottom"><span>© Wallencia</span><a href="index.html">Back to home ↑</a></div></footer>
+  <script src="store.js"></script>
+  <script src="collection.js"></script>
+</body>
+</html>

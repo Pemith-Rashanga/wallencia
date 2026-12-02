@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Wallencia Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body class="admin-body">
+
+  <section class="login" id="login">
+    <form class="login-card" id="login-form">
+      <a class="brand" href="index.html">wallencia<span>.</span></a>
+      <h1>Admin sign in</h1>
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password" required>
+      <p class="form-error" id="login-error" role="alert"></p>
+      <button class="btn dark" type="submit">Sign in</button>
+      <small>Default password: <b>admin123</b>. Change it in Settings after you sign in.</small>
+    </form>
+  </section>
+
+  <div class="admin" id="admin" hidden>
+    <aside class="sidebar">
+      <a class="brand" href="index.html">wallencia<span>.</span></a>
+      <nav class="tabs" aria-label="Admin sections">
+        <button class="tab active" data-tab="products">Products</button>
+        <button class="tab" data-tab="hero">Hero slides</button>
+        <button class="tab" data-tab="reviews">Customer Feedback</button>
+        <button class="tab" data-tab="discounts">Discounts</button>
+        <button class="tab" data-tab="settings">Settings</button>
+      </nav>
+      <div class="side-actions">
+        <a class="btn ghost" href="index.html" target="_blank" rel="noopener">View website ↗</a>
+        <button class="btn ghost" id="logout">Sign out</button>
+      </div>
+    </aside>
+
+    <main class="panel">
+      <!-- PRODUCTS -->
+      <section class="view" id="view-products">
+        <div class="view-head">
+          <div><h1>Products</h1><p class="sub" id="product-count"></p></div>
+          <button class="btn dark" id="add-product">Add product</button>
+        </div>
+        <div class="product-tools">
+          <label>Search artwork<input id="product-search" type="search" placeholder="Type artwork name..."></label>
+          <label>Filter panel type<select id="product-filter"><option value="all">All panel types</option><option value="single-panel">Single Panel</option><option value="three-panel">3 Panel</option><option value="four-panel">4 Panel</option><option value="five-panel">5 Panel</option></select></label>
+        </div>
+        <div class="card theme-manager">
+          <h2>Artwork categories / themes</h2><p class="sub">Add themes such as Flower Design or Sun & Moon separately for each panel type.</p>
+          <div class="theme-controls"><label>Panel type<select id="theme-panel"><option value="single-panel">Single Panel</option><option value="three-panel">3 Panel</option><option value="four-panel">4 Panel</option><option value="five-panel">5 Panel</option></select></label><label>New theme name<input id="theme-new-name" placeholder="e.g. Flower Design"></label><button class="btn ghost" id="theme-add" type="button">Add theme</button></div>
+          <div id="theme-list" class="theme-chips"></div>
+        </div>
+        <div class="table-wrap">
+          <table class="products-table">
+            <thead><tr><th>Image</th><th>Name</th><th>Panel type</th><th>Theme</th><th>Price</th><th>Tag</th><th></th></tr></thead>
+            <tbody id="product-rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- HERO -->
+      <section class="view" id="view-hero" hidden>
+        <div class="view-head">
+          <div><h1>Hero slides</h1><p class="sub">The large banners at the top of the home page.</p></div>
+          <div class="row-gap"><button class="btn ghost" id="add-slide">Add slide</button><button class="btn dark" id="save-hero">Save slides</button></div>
+        </div>
+        <div id="hero-list" class="stack"></div>
+      </section>
+
+      <!-- CUSTOMER FEEDBACK -->
+      <section class="view" id="view-reviews" hidden>
+        <div class="view-head">
+          <div><h1>Customer Feedback</h1><p class="sub" id="review-count">Manage the reviews shown in “Spaces made special.”</p></div>
+          <button class="btn dark" id="add-review">Add feedback</button>
+        </div>
+        <div class="review-admin-list" id="review-list"></div>
+        <p class="sub">Photos are compressed before saving. Keep voice messages under 1 MB because this demo stores content in this browser.</p>
+      </section>
+
+      <!-- DISCOUNTS -->
+      <section class="view" id="view-discounts" hidden>
+        <div class="view-head"><div><h1>Bundle discounts</h1><p class="sub">Give customers a discount when they buy a minimum number of designs.</p></div><button class="btn dark" id="save-discount">Save discount</button></div>
+        <div class="card form-grid" id="discount-form">
+          <label class="wide"><span><input type="checkbox" id="discount-enabled" style="width:auto;margin-right:8px">Enable bundle discount</span></label>
+          <label>Minimum products in cart<input id="discount-min-items" type="number" min="1" step="1" value="3"></label>
+          <label>Discount percentage (%)<input id="discount-percentage" type="number" min="0" max="100" step="1" value="10"></label>
+          <p class="sub wide">Example: set 3 products and 10% to apply a 10% discount when a customer adds 3 or more designs. This rule is applied automatically in the cart.</p>
+        </div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section class="view" id="view-settings" hidden>
+        <div class="view-head">
+          <div><h1>Settings</h1><p class="sub">Announcement bar, WhatsApp and contact details.</p></div>
+          <button class="btn dark" id="save-settings">Save settings</button>
+        </div>
+        <div class="card form-grid" id="settings-form">
+          <label class="wide">Announcement bar text<input data-s="announcement"></label>
+          <label>WhatsApp number<input data-s="whatsapp" inputmode="numeric" placeholder="94771234567"><small>Country code first, digits only. No + or spaces.</small></label>
+          <label>WhatsApp first message<input data-s="whatsappMessage"></label>
+          <label>Email<input data-s="email" type="email"></label>
+          <label>Phone<input data-s="phone"></label>
+          <label class="wide">Opening hours<input data-s="hours"></label>
+        </div>
+
+        <div class="card form-grid">
+          <h2 class="wide">Admin password</h2>
+          <label>New password<input id="new-pass" type="password" autocomplete="new-password" minlength="6"></label>
+          <div class="align-end"><button class="btn ghost" id="save-pass">Change password</button></div>
+        </div>
+
+        <div class="card">
+          <h2>Backup</h2>
+          <p class="sub">Your data lives in this browser. Download a backup before you clear browser data or switch devices.</p>
+          <div class="row-gap">
+            <button class="btn ghost" id="export">Download backup</button>
+            <label class="btn ghost file-btn">Restore backup<input type="file" id="import" accept="application/json" hidden></label>
+            <button class="btn danger" id="reset">Reset to defaults</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Product dialog -->
+  <dialog id="product-dialog">
+    <form method="dialog" id="product-form" class="dialog-card">
+      <h2 id="dialog-title">Add product</h2>
+      <input type="hidden" id="p-id">
+      <label>Name<input id="p-name" required maxlength="80"></label>
+      <div class="two">
+        <label>Category<select id="p-category" required>
+          <option value="single-panel">Single Panel Art</option>
+          <option value="three-panel">3 Panel Art</option>
+          <option value="four-panel">4 Panel Art</option>
+          <option value="five-panel">5 Panel Art</option>
+        </select></label>
+        <label>Artwork theme<select id="p-theme" required></select></label>
+        <label>Starting price (Rs.)<input id="p-price" type="number" min="0" step="1" required></label>
+        <label>Tag <small>(optional)</small><input id="p-tag" maxlength="14" placeholder="NEW"></label>
+      </div>
+      <label>Image link<input id="p-image" placeholder="https://..."></label>
+      <label class="file-btn btn ghost">Or upload a photo<input type="file" id="p-file" accept="image/*" hidden></label>
+      <img id="p-preview" class="preview" alt="" hidden>
+      <p class="form-error" id="p-error" role="alert"></p>
+      <div class="dialog-actions"><button type="button" class="btn ghost" id="p-cancel">Cancel</button><button type="submit" class="btn dark">Save product</button></div>
+    </form>
+  </dialog>
+
+  <!-- Customer feedback dialog -->
+  <dialog id="review-dialog">
+    <form method="dialog" id="review-form" class="dialog-card">
+      <h2 id="review-dialog-title">Add customer feedback</h2>
+      <input type="hidden" id="r-id">
+      <label>Customer name<input id="r-name" required maxlength="60"></label>
+      <label>City<input id="r-city" maxlength="60" placeholder="e.g. Colombo"></label>
+      <label>Star rating<select id="r-rating"><option value="5">★★★★★ — 5 stars</option><option value="4">★★★★☆ — 4 stars</option><option value="3">★★★☆☆ — 3 stars</option><option value="2">★★☆☆☆ — 2 stars</option><option value="1">★☆☆☆☆ — 1 star</option></select></label>
+      <label>Written feedback<textarea id="r-text" rows="4" required maxlength="500" placeholder="Write the customer's feedback..."></textarea></label>
+      <label>Customer photo (optional)<input type="file" id="r-photo-file" accept="image/*"></label>
+      <input type="hidden" id="r-photo">
+      <img id="r-photo-preview" class="preview" alt="Customer photo preview" hidden>
+      <label>Voice message (optional)<input type="file" id="r-audio-file" accept="audio/*"></label>
+      <input type="hidden" id="r-audio">
+      <audio id="r-audio-preview" controls hidden></audio>
+      <p class="form-error" id="r-error" role="alert"></p>
+      <div class="dialog-actions"><button type="button" class="btn ghost" id="r-cancel">Cancel</button><button type="submit" class="btn dark">Save feedback</button></div>
+    </form>
+  </dialog>
+
+  <div class="toast" role="status" aria-live="polite"></div>
+  <script src="store.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>
