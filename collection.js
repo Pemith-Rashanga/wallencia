@@ -13,7 +13,7 @@ const labels = {"single-panel":"Single Panel Art","three-panel":"3 Panel Art","f
 const title = labels[category] || "Wall Art Collection";
 document.title = `${title} | Wallencia`;
 document.querySelector("#collection-title").textContent = title;
-document.querySelector("#announcement").textContent = data.announcement || "";
+WStore.announce(data.announcement || "");
 const all = (data.products || []).filter(p => (p.category || "single-panel") === category);
 const search = document.querySelector("#artwork-search");
 const filter = document.querySelector("#theme-filter");

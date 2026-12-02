@@ -5,7 +5,7 @@ const safeUrl = u => /^(https?:|data:image\/)/i.test(u) ? u : "";
 const waLink = () => `https://wa.me/${String(data.whatsapp).replace(/\D/g, "")}?text=${encodeURIComponent(data.whatsappMessage || "")}`;
 
 // ---- Render content managed from the admin panel ----
-document.querySelector("#announcement").textContent = data.announcement;
+WStore.announce(data.announcement);
 document.querySelector("#wa-float").href = waLink();
 document.querySelector("#wa-contact").href = waLink();
 const fEmail = document.querySelector("#f-email");
@@ -31,6 +31,16 @@ if (data.heroes.length) {
     `<button class="dot${i === 0 ? " active" : ""}" aria-label="Slide ${i + 1}"></button>`).join("");
   if (data.heroes.length < 2) document.querySelectorAll(".slider-arrow, .slider-dots").forEach(el => el.hidden = true);
 }
+
+// Offer banner managed from the admin panel
+(() => {
+  const o = data.offer || {};
+  const set = (id, v) => { const el = document.querySelector(id); if (el && v) el.textContent = v; };
+  set("#offer-eyebrow", o.eyebrow); set("#offer-line1", o.line1); set("#offer-line2", o.line2); set("#offer-text", o.text);
+  const btn = document.querySelector("#offer-button");
+  if (btn) { if (o.button) btn.textContent = `${o.button} ↗`; if (o.link) btn.href = o.link; }
+  if (safeUrl(o.image)) document.querySelector("#offer-image").style.backgroundImage = `url('${safeUrl(o.image).replace(/'/g, "%27")}')`;
+})();
 
 // Customer feedback managed from the admin panel
 const reviewGrid = document.querySelector("#review-grid");

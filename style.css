@@ -215,3 +215,13 @@ main { animation: pageIn .6s ease both; }
 
 /* Brand text only on the very first load; later pages use a plain fade */
 #page-loader.plain .loader-brand { opacity: 0; animation: none; }
+
+/* Scrolling announcement bar (moves right to left) */
+.announcement { display: block; padding: 0; overflow: hidden; white-space: nowrap; }
+.announcement[hidden] { display: none; }
+.announce-track { display: flex; width: max-content; animation: announceScroll 25s linear infinite; will-change: transform; }
+.announce-group { display: flex; flex-shrink: 0; }
+.announce-group span { padding: 0 3rem; line-height: 32px; }
+.announcement:hover .announce-track { animation-play-state: paused; }
+@keyframes announceScroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .announce-track { animation: none; } .announce-group + .announce-group { display: none; } }
