@@ -1,0 +1,29 @@
+HOW TO CONNECT ORDERS TO A GOOGLE SHEET
+1. Open (or create) a Google Sheet in the Google account where you want the orders.
+2. Extensions > Apps Script. Delete the sample code and paste everything from google-sheet-script.gs. Save.
+   (Optional: type your email in NOTIFY_EMAIL to get an email for every order / cancellation.)
+3. Deploy > New deployment > type "Web app".
+   Execute as: Me.   Who has access: Anyone.   Click Deploy and allow the permissions.
+4. Copy the "Web app URL" (ends with /exec).
+5. IMPORTANT - open config.js (in the website folder), paste the URL between the quotes in  sheetUrl: ""  and upload config.js to your website.
+   (Admin > Settings > Google Sheet URL is only saved in YOUR browser. Customers' phones can only read config.js. This was the reason orders were not reaching the sheet.)
+To send orders to a different sheet later: repeat steps 1-5.
+If you edit the script later, use Deploy > Manage deployments > pencil icon > Version: New version > Deploy, so the URL stays the same.
+
+ORDER STATUS / CANCELLING
+- Each order row has a Status dropdown: New, Confirmed, Shipped, Delivered, Cancelled.
+- Customers see their orders at orders.html ("MY ORDERS" in the menu) and can cancel while the status is New or Confirmed.
+- A cancelled order turns red in the sheet with Status = Cancelled. Once you set Shipped / Delivered the customer can no longer cancel.
+- Order form collects: Full name, Mobile, WhatsApp (both required), Email (optional), Delivery address, District, plus an Order Details summary (products + total).
+- NOTE: if your sheet already has the old header row, add the headers "Email", "District" and "Town / City" in columns M, N and O.
+- The order form also asks for the customer's Town / City (suggestions come from towns.js; customers can also type their own).
+- CANCEL NOT WORKING? You MUST paste the NEW google-sheet-script.gs into Apps Script and then Deploy > Manage deployments > pencil > Version: New version > Deploy. The old script cannot cancel orders.
+
+NOT WORKING? CHECKLIST
+- Open the Web app URL in a browser. You should see: Wallencia orders endpoint is working.
+  (If you see a Google sign-in page or "unable to open", deployment access is not "Anyone".)
+- The URL must end with /exec (not /dev).
+- Did you paste the URL in config.js AND upload it? Do a hard refresh (Ctrl+F5) on the site.
+- Created the script at script.google.com instead of inside the sheet? Put the Sheet ID in SHEET_ID in the script.
+- After EDITING the script: Deploy > Manage deployments > pencil icon > Version: New version > Deploy. (Cancel / status features need the NEW script.)
+- Admin > Settings > "Send test order to sheet" checks the link and adds a TEST ORDER row.
