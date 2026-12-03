@@ -93,3 +93,11 @@ dialog::backdrop { background: #292521a6; }
 .stars-admin{color:#9b7b4a;font-size:13px;letter-spacing:2px}
 dialog audio{width:100%}
 @media(max-width:600px){.review-admin-item{grid-template-columns:48px 1fr}.review-admin-item .thumb{width:48px;height:48px}.review-admin-item .row-actions{grid-column:1/-1;justify-content:flex-start}}
+
+.deal-preview{display:grid;grid-template-columns:72px 1fr;gap:16px;align-items:center}
+.deal-preview .thumb{width:72px;height:72px}
+.deal-preview p{margin:6px 0;font-size:14px}
+.deal-status{font-size:12px!important;font-weight:600}
+.deal-status.ok{color:#4f7557}.deal-status.bad{color:#9b2c2c}
+
+.announce-preview{background:var(--brown);color:#f7f0e8;font-size:11px;letter-spacing:.12em;text-align:center;padding:10px 15px;border-radius:6px;min-height:34px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}

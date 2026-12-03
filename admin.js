@@ -20,7 +20,6 @@ function persist(message) {
 // ---------- Login ----------
 const getPass = () => localStorage.getItem(PASS_KEY) || "admin123";
 function showAdmin() { $("#login").hidden = true; $("#admin").hidden = false; renderAll(); }
-if (sessionStorage.getItem(SESSION_KEY) === "1") showAdmin();
 $("#login-form").addEventListener("submit", e => {
   e.preventDefault();
   if ($("#password").value === getPass()) { sessionStorage.setItem(SESSION_KEY, "1"); showAdmin(); }
@@ -125,6 +124,7 @@ function openProduct(p) {
   $("#p-name").value = p?.name || "";
   $("#p-price").value = p?.price ?? "";
   $("#p-tag").value = p?.tag || "";
+  $("#p-desc").value = p?.desc || ""; $("#p-old").value = p?.oldPrice || "";
   $("#p-category").value = p?.category || "single-panel";
   refreshProductTheme(p?.theme || "");
   $("#p-image").value = p?.image || "";
@@ -144,14 +144,15 @@ $("#product-form").addEventListener("submit", e => {
   e.preventDefault();
   const image = $("#p-image").value.trim();
   if (!safeUrl(image)) { $("#p-error").textContent = "Add an image link (https://...) or upload a photo."; return; }
-  const item = { id: $("#p-id").value || "p" + Date.now(), category: $("#p-category").value, theme: $("#p-theme").value, name: $("#p-name").value.trim(), price: Number($("#p-price").value), tag: $("#p-tag").value.trim().toUpperCase(), image };
+  const item = { id: $("#p-id").value || "p" + Date.now(), category: $("#p-category").value, theme: $("#p-theme").value, name: $("#p-name").value.trim(), price: Number($("#p-price").value), tag: $("#p-tag").value.trim().toUpperCase(), image,
+    desc: $("#p-desc").value.trim(), oldPrice: Number($("#p-old").value) || 0 };
   const i = data.products.findIndex(p => p.id === item.id);
   if (i >= 0) data.products[i] = item; else data.products.push(item);
   if (persist(i >= 0 ? "Product updated" : "Product added")) { dlg.close(); renderProducts(); }
 });
 
 // ---------- Hero slides ----------
-const linkOptions = [["#bestsellers", "Bestsellers"], ["#categories", "Collections"], ["#about", "Our story"], ["#contact", "Contact"]];
+const linkOptions = [["#bestsellers", "Bestsellers"], ["#new-collection", "New collection"], ["#categories", "Collections"], ["#about", "Our story"], ["#contact", "Contact"]];
 function renderHero() {
   $("#hero-list").innerHTML = data.heroes.map((h, i) => `
     <div class="card slide-card" data-i="${i}">
@@ -317,6 +318,19 @@ $("#save-settings").addEventListener("click", () => {
   renderSettings();
   persist("Settings saved");
 });
+$("#test-sheet").addEventListener("click", async () => {
+  const url = $('[data-s="sheetUrl"]').value.trim();
+  if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(url)) { toast("Paste the Web app URL first (it must end with /exec)."); return; }
+  try {
+    // Step 1: check the link really is our script (GET reply can be read)
+    try {
+      const r = await fetch(url + "?action=ping"), j = await r.json();
+      if (!j.ok) throw 0;
+    } catch (_) { toast("The link did not answer correctly. Deploy as Web app with access “Anyone”, and re-deploy a NEW VERSION of the latest script."); return; }
+    await fetch(url, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ orderId: "TEST-" + Date.now().toString(36).toUpperCase(), date: new Date().toLocaleString("en-GB", { timeZone: "Asia/Colombo" }), name: "TEST ORDER", phone1: "0000000000", phone2: "", address: "Test from admin panel", items: "Test item x1", subtotal: 0, discount: 0, total: 0 }) });
+    toast("Link works ✓ Test order sent. Check your sheet in a few seconds.");
+  } catch (e) { toast("Could not reach Google. Check the link and your internet."); }
+});
 $("#save-pass").addEventListener("click", () => {
   const v = $("#new-pass").value;
   if (v.length < 6) { toast("Use at least 6 characters."); return; }
@@ -344,4 +358,166 @@ $("#reset").addEventListener("click", () => {
   if (confirm("Reset products, slides and settings to the original defaults?")) { WStore.reset(); data = WStore.load(); renderAll(); toast("Reset to defaults"); }
 });
 
-function renderAll() { renderProducts(); renderHero(); renderSettings(); renderThemeManager(); renderDiscount(); renderOffer(); renderReviews(); renderReviewHeading(); }
+function renderAll() { renderProducts(); renderHero(); renderSettings(); renderThemeManager(); renderDiscount(); renderOffer(); renderReviews(); renderReviewHeading(); renderDeal(); renderAnnounce(); renderNewCol(); renderSizes(); }
+
+// ---------- Sizes
+function renderSizes() {
+  const l = data.sizes || [];
+  $("#size-list").innerHTML = l.length ? l.map((s, i) => `<span class="theme-chip">${esc(s.label)}${Number(s.price) > 0 ? ` – Rs. ${Number(s.price).toLocaleString("en-US")}` : " – product price"}<button type="button" data-size-remove="${i}" aria-label="Remove size">×</button></span>`).join("") : `<span class="sub">No sizes: customers add straight to cart.</span>`;
+}
+$("#size-add").addEventListener("click", () => {
+  const label = $("#size-name").value.trim(); if (!label) { toast("Enter a size name."); return; }
+  data.sizes = data.sizes || []; data.sizes.push({ label, price: Math.max(0, Number($("#size-extra").value) || 0) });
+  if (persist("Size added")) { $("#size-name").value = ""; $("#size-extra").value = 0; renderSizes(); }
+});
+$("#size-list").addEventListener("click", e => {
+  const b = e.target.closest("[data-size-remove]"); if (!b) return;
+  data.sizes.splice(Number(b.dataset.sizeRemove), 1); if (persist("Size removed")) renderSizes();
+});
+
+// ---------- Deal & Countdown ----------
+function toLocalInput(iso) {
+  const t = Date.parse(iso); if (!t) return "";
+  return new Date(t - new Date(t).getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+function renderDeal() {
+  const x = data.deal || {};
+  $("#deal-enabled").checked = !!x.enabled;
+  $("#deal-label").value = x.label ?? ""; $("#deal-headline").value = x.headline ?? "";
+  $("#deal-product").innerHTML = data.products.length
+    ? data.products.map(p => `<option value="${esc(p.id)}">${esc(p.name)} — Rs. ${Number(p.price).toLocaleString("en-US")}</option>`).join("")
+    : `<option value="">No products yet</option>`;
+  $("#deal-product").value = data.products.some(p => p.id === x.productId) ? x.productId : (data.products[0]?.id || "");
+  $("#deal-type").value = x.type || "percent"; $("#deal-value").value = x.value ?? 20; $("#deal-end").value = toLocalInput(x.endsAt);
+  updateDealPreview();
+}
+function readDealForm() {
+  const type = $("#deal-type").value;
+  let value = Math.max(0, Number($("#deal-value").value) || 0);
+  if (type === "percent") value = Math.min(99, value);
+  const end = $("#deal-end").value;
+  return { enabled: $("#deal-enabled").checked, label: $("#deal-label").value.trim(), headline: $("#deal-headline").value.trim(), productId: $("#deal-product").value, type, value, endsAt: end ? new Date(end).toISOString() : "" };
+}
+function updateDealPreview() {
+  const f = readDealForm(), p = data.products.find(x => x.id === f.productId), box = $("#deal-preview");
+  if (!p) { box.innerHTML = `<p class="sub">Add a product first, then choose it here.</p>`; return; }
+  const orig = Number(p.price) || 0, price = WStore.dealPrice(orig, f.type, f.value), saving = orig - price;
+  const pct = orig ? Math.round(saving / orig * 100) : 0, end = Date.parse(f.endsAt), now = Date.now();
+  let status, cls = "bad";
+  if (!end) status = "Set an end date and time.";
+  else if (end <= now) status = "That end time has already passed, so the deal will not show.";
+  else if (!f.enabled) status = "Switched off. Tick “Show this deal on the website” to publish it.";
+  else if (!(price < orig)) status = "The discount is too small to change the price.";
+  else {
+    const mins = Math.max(1, Math.round((end - now) / 60000)), d = Math.floor(mins / 1440), h = Math.floor(mins % 1440 / 60), m = mins % 60;
+    status = `Will be live until ${new Date(end).toLocaleString()} (${d ? d + "d " : ""}${h}h ${m}m from now).`; cls = "ok";
+  }
+  box.innerHTML = `<img class="thumb" src="${esc(safeUrl(p.image))}" alt="">
+    <div><strong>${esc(p.name)}</strong>
+    <p>Normal price <s>Rs. ${orig.toLocaleString("en-US")}</s> → <b>Rs. ${price.toLocaleString("en-US")}</b> <span class="tag-pill">${pct}% OFF · save Rs. ${saving.toLocaleString("en-US")}</span></p>
+    <p class="deal-status ${cls}">${status}</p></div>`;
+}
+$("#view-deal").addEventListener("input", updateDealPreview);
+$("#view-deal").addEventListener("change", updateDealPreview);
+$("#view-deal").addEventListener("click", e => {
+  const b = e.target.closest("[data-add-hours]"); if (!b) return;
+  $("#deal-end").value = toLocalInput(new Date(Date.now() + Number(b.dataset.addHours) * 3600000).toISOString());
+  updateDealPreview();
+});
+$('[data-tab="deal"]').addEventListener("click", renderDeal);
+$("#save-deal").addEventListener("click", () => {
+  const f = readDealForm(), p = data.products.find(x => x.id === f.productId);
+  if (f.enabled) {
+    if (!p) { toast("Choose a design for the deal."); return; }
+    if (!(f.value > 0)) { toast("Enter a discount amount."); return; }
+    if (!f.endsAt || Date.parse(f.endsAt) <= Date.now()) { toast("Set an end date and time in the future."); return; }
+    if (!(WStore.dealPrice(p.price, f.type, f.value) < Number(p.price))) { toast("That discount is too small for this price."); return; }
+  }
+  data.deal = f; if (persist(f.enabled ? "Deal saved and live" : "Deal saved (switched off)")) updateDealPreview();
+});
+
+// ---------- Announcement bar ----------
+function renderAnnounce() {
+  $("#an-enabled").checked = data.announcementEnabled !== false;
+  $("#an-text").value = data.announcement ?? "";
+  $("#an-speed").value = data.announcementSpeed || "normal";
+  updateAnnouncePreview();
+}
+function updateAnnouncePreview() { $("#an-preview").textContent = $("#an-text").value.trim() || "(empty: the bar will be hidden)"; }
+$("#view-announce").addEventListener("input", updateAnnouncePreview);
+$("#save-announce").addEventListener("click", () => {
+  data.announcementEnabled = $("#an-enabled").checked;
+  data.announcement = $("#an-text").value.trim();
+  data.announcementSpeed = $("#an-speed").value;
+  persist("Announcement saved");
+});
+
+// ---------- New design collection ----------
+const ncData = () => (data.newCollection = data.newCollection || { enabled: true, eyebrow: "", title: "", text: "", countdownEnabled: false, countdownLabel: "", endsAt: "", items: [] });
+function renderNewCol() {
+  const nc = ncData(); nc.items = Array.isArray(nc.items) ? nc.items : [];
+  $("#nc-enabled").checked = nc.enabled !== false;
+  $("#nc-eyebrow-in").value = nc.eyebrow ?? ""; $("#nc-title-in").value = nc.title ?? ""; $("#nc-text-in").value = nc.text ?? "";
+  $("#nc-cd-enabled").checked = !!nc.countdownEnabled; $("#nc-cd-label").value = nc.countdownLabel ?? ""; $("#nc-cd-end").value = toLocalInput(nc.endsAt);
+  $("#nc-count").textContent = `${nc.items.length} design${nc.items.length === 1 ? "" : "s"} · shown on the home page between Collections and Bestsellers.`;
+  $("#nc-rows").innerHTML = nc.items.length ? nc.items.map(p => `
+    <tr>
+      <td><img class="thumb" src="${esc(safeUrl(p.image))}" alt=""></td>
+      <td><strong>${esc(p.name)}</strong></td>
+      <td>${esc(panelLabel(p.category))}</td>
+      <td>Rs. ${Number(p.price).toLocaleString("en-US")}</td>
+      <td>${p.tag ? `<span class="tag-pill">${esc(p.tag)}</span>` : "—"}</td>
+      <td><div class="row-actions">
+        <button class="btn ghost small" data-ncedit="${esc(p.id)}">Edit</button>
+        <button class="btn danger small" data-ncdel="${esc(p.id)}">Delete</button>
+      </div></td>
+    </tr>`).join("") : `<tr><td colspan="6" class="empty">No designs yet. Select “Add design” to add the first one.</td></tr>`;
+}
+$("#save-newcol").addEventListener("click", () => {
+  const nc = ncData(), end = $("#nc-cd-end").value, cdOn = $("#nc-cd-enabled").checked;
+  if (cdOn && (!end || new Date(end).getTime() <= Date.now())) { toast("Set a countdown end date and time in the future."); return; }
+  Object.assign(nc, { enabled: $("#nc-enabled").checked, eyebrow: $("#nc-eyebrow-in").value.trim(), title: $("#nc-title-in").value.trim(), text: $("#nc-text-in").value.trim(), countdownEnabled: cdOn, countdownLabel: $("#nc-cd-label").value.trim(), endsAt: end ? new Date(end).toISOString() : "" });
+  persist("New collection saved");
+});
+$("#view-newcol").addEventListener("click", e => {
+  const b = e.target.closest("[data-nc-hours]"); if (!b) return;
+  $("#nc-cd-end").value = toLocalInput(new Date(Date.now() + Number(b.dataset.ncHours) * 3600000).toISOString());
+});
+const nidlg = $("#newitem-dialog");
+function setNiPreview(src) { const img = $("#ni-preview"); img.hidden = !src; img.src = src || ""; }
+function openNewItem(p) {
+  $("#newitem-title").textContent = p ? "Edit design" : "Add design";
+  $("#ni-id").value = p?.id || ""; $("#ni-name").value = p?.name || ""; $("#ni-price").value = p?.price ?? "";
+  $("#ni-tag").value = p ? (p.tag || "") : "NEW"; $("#ni-category").value = p?.category || "single-panel";
+  $("#ni-image").value = p?.image || ""; $("#ni-file").value = ""; $("#ni-error").textContent = "";
+  setNiPreview(safeUrl(p?.image)); nidlg.showModal();
+}
+$("#add-newitem").addEventListener("click", () => openNewItem(null));
+$("#ni-cancel").addEventListener("click", () => nidlg.close());
+$("#ni-image").addEventListener("input", e => setNiPreview(safeUrl(e.target.value.trim())));
+$("#ni-file").addEventListener("change", async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { const url = await fileToDataUrl(f, 900); $("#ni-image").value = url; setNiPreview(url); }
+  catch { $("#ni-error").textContent = "Could not read that image. Try a JPG or PNG."; }
+});
+$("#newitem-form").addEventListener("submit", e => {
+  e.preventDefault();
+  const image = $("#ni-image").value.trim();
+  if (!safeUrl(image)) { $("#ni-error").textContent = "Add an image link (https://...) or upload a photo."; return; }
+  const nc = ncData(), item = { id: $("#ni-id").value || "n" + Date.now(), category: $("#ni-category").value, name: $("#ni-name").value.trim(), price: Number($("#ni-price").value), tag: $("#ni-tag").value.trim().toUpperCase(), image };
+  const before = JSON.stringify(nc.items), i = nc.items.findIndex(p => p.id === item.id);
+  if (i >= 0) nc.items[i] = item; else nc.items.push(item);
+  if (persist(i >= 0 ? "Design updated" : "Design added")) { nidlg.close(); renderNewCol(); }
+  else { nc.items = JSON.parse(before); $("#ni-error").textContent = "Browser storage is full. Use a smaller photo or an image link."; }
+});
+$("#nc-rows").addEventListener("click", e => {
+  const edit = e.target.closest("[data-ncedit]"), del = e.target.closest("[data-ncdel]"), nc = ncData();
+  if (edit) openNewItem(nc.items.find(p => p.id === edit.dataset.ncedit));
+  if (del) {
+    const p = nc.items.find(x => x.id === del.dataset.ncdel);
+    if (p && confirm(`Delete “${p.name}”? This can't be undone.`)) { nc.items = nc.items.filter(x => x.id !== p.id); if (persist("Design deleted")) renderNewCol(); }
+  }
+});
+
+// Auto sign-in runs last so every function and constant above is ready
+if (sessionStorage.getItem(SESSION_KEY) === "1") showAdmin();

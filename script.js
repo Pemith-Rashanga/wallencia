@@ -65,21 +65,29 @@ function renderReviews() {
 }
 renderReviews();
 
-const productGrid = document.querySelector(".product-grid");
+const productGrid = document.querySelector("#bestseller-grid");
 const CART_KEY = "wallencia_cart_v1";
 const getCart = () => { try { return JSON.parse(localStorage.getItem(CART_KEY) || "[]"); } catch { return []; } };
 const saveCart = cart => localStorage.setItem(CART_KEY, JSON.stringify(cart));
 const cartCounter = document.querySelector(".cart-count");
 function updateCartCount() { if (cartCounter) cartCounter.textContent = getCart().reduce((n, item) => n + Number(item.qty || 1), 0); }
 function addToCart(product) {
-  const cart = getCart(), found = cart.find(item => item.id === product.id);
-  if (found) found.qty = Number(found.qty || 1) + 1;
-  else cart.push({ id: product.id, name: product.name, price: Number(product.price || 0), image: product.image, qty: 1 });
-  saveCart(cart); updateCartCount(); showToast(`${product.name} added to cart`);
+  WSizePicker.open(product, data.sizes, s => {
+    const price = s.price, cid = s.label ? `${product.id}::${s.label}` : product.id, name = s.label ? `${product.name} (${s.label})` : product.name;
+    const cart = getCart(), found = cart.find(item => item.id === cid);
+    if (found) found.qty = Number(found.qty || 1) + 1;
+    else cart.push({ id: cid, name, price, image: product.image, qty: 1 });
+    saveCart(cart); updateCartCount(); showToast(`${name} added to cart`);
+  });
 }
 function orderProduct(product) {
-  const message = `Hi Wallencia! I want to order:\n${product.name}\nPrice: Rs. ${Number(product.price || 0).toLocaleString("en-US")}\nFree Delivery`;
-  window.open(`https://wa.me/${String(data.whatsapp).replace(/\D/g, "")}?text=${encodeURIComponent(message)}`, "_blank", "noopener");
+  WSizePicker.open(product, data.sizes, s => {
+    const price = s.price, cid = s.label ? `${product.id}::${s.label}` : product.id, name = s.label ? `${product.name} (${s.label})` : product.name;
+    const cart = getCart(), found = cart.find(item => item.id === cid);
+    if (found) found.qty = Number(found.qty || 1) + 1;
+    else cart.push({ id: cid, name, price, image: product.image, qty: 1 });
+    saveCart(cart); location.href = "cart.html#checkout";
+  }, "ORDER NOW");
 }
 function renderProducts(list) {
   productGrid.innerHTML = list.length ? list.map(p => `
@@ -198,3 +206,115 @@ document.querySelector("#newsletter-form").addEventListener("submit", event => {
   document.querySelector(".newsletter-message").textContent = `Thank you! ${email.value} has been added to this demo.`;
   email.value = "";
 });
+
+// ---- Limited-time deal + countdown (managed from Admin > Deal & Countdown) ----
+(() => {
+  const band = document.querySelector("#deal-band");
+  if (!band) return;
+  const d = WStore.dealInfo(data);
+  if (!d) { band.hidden = true; return; }
+  const p = d.product, $ = s => document.querySelector(s), money = n => "Rs. " + Number(n).toLocaleString("en-US");
+  $("#deal-label").textContent = d.label || "LIMITED TIME DEAL";
+  $("#deal-name").textContent = p.name;
+  $("#deal-headline").textContent = d.headline || "";
+  $("#deal-headline").hidden = !d.headline;
+  $("#deal-badge").textContent = `${d.percent}% OFF`;
+  $("#deal-now").textContent = money(d.price);
+  $("#deal-old").textContent = money(d.original);
+  $("#deal-save").textContent = `YOU SAVE ${money(d.saving)}`;
+  const img = $("#deal-img"); img.src = safeUrl(p.image); img.alt = p.name;
+  band.hidden = false;
+
+  const two = n => String(n).padStart(2, "0");
+  let timer;
+  const tick = () => {
+    const left = d.endsAt - Date.now();
+    if (left <= 0) { clearInterval(timer); band.hidden = true; return; }
+    const s = Math.floor(left / 1000);
+    $("#cd-d").textContent = two(Math.floor(s / 86400));
+    $("#cd-h").textContent = two(Math.floor(s % 86400 / 3600));
+    $("#cd-m").textContent = two(Math.floor(s % 3600 / 60));
+    $("#cd-s").textContent = two(s % 60);
+  };
+  tick(); timer = setInterval(tick, 1000);
+
+  // Add to cart at the deal price (separate cart line, so the discount stays attached to this design)
+  $("#deal-add").addEventListener("click", () => {
+    if (d.endsAt <= Date.now()) { band.hidden = true; return; }
+    const cart = getCart(), id = "deal:" + p.id, found = cart.find(i => i.id === id);
+    if (found) found.qty = Number(found.qty || 1) + 1;
+    else cart.push({ id, productId: p.id, name: p.name, price: d.price, originalPrice: d.original, dealEnd: d.endsAt, image: p.image, qty: 1 });
+    saveCart(cart); updateCartCount(); showToast(`${p.name} added at deal price`);
+  });
+  // Order straight away: add at the deal price and open the order form
+  $("#deal-order").addEventListener("click", () => {
+    if (d.endsAt <= Date.now()) { band.hidden = true; return; }
+    const cart = getCart(), id = "deal:" + p.id, found = cart.find(i => i.id === id);
+    if (found) found.qty = Number(found.qty || 1) + 1;
+    else cart.push({ id, productId: p.id, name: p.name, price: d.price, originalPrice: d.original, dealEnd: d.endsAt, image: p.image, qty: 1 });
+    saveCart(cart); location.href = "cart.html#checkout";
+  });
+})();
+
+// ---- New design collection + countdown (managed from Admin > New collection) ----
+(() => {
+  const sec = document.querySelector("#new-collection");
+  if (!sec) return;
+  const nc = data.newCollection || {}, items = Array.isArray(nc.items) ? nc.items : [];
+  if (!nc.enabled || !items.length) { sec.hidden = true; return; }
+  const $ = s => document.querySelector(s);
+  if (nc.eyebrow) $("#nc-eyebrow").textContent = nc.eyebrow;
+  if (nc.title) $("#nc-title").textContent = nc.title;
+  $("#nc-text").textContent = nc.text || "";
+  // Locked while the countdown is running; revealed automatically when it hits zero.
+  const endsAt = Date.parse(nc.endsAt), timer = $("#nc-timer");
+  let locked = !!nc.countdownEnabled && endsAt > Date.now();
+  const grid = $("#new-grid");
+  grid.innerHTML = items.map(p => `
+    <article class="product-card${locked ? " nc-locked" : ""}"${locked ? ' aria-label="Locked design, reveals when the countdown ends"' : ""}>
+      <div class="product-image">${p.tag ? `<span class="product-tag">${esc(p.tag)}</span>` : ""}<img src="${esc(safeUrl(p.image))}" alt="${locked ? "" : esc(p.name)}" loading="lazy">${p.category ? `<span class="nc-panel">${esc(panelNames[p.category] || "")}</span>` : ""}<div class="nc-lock" ${locked ? "" : "hidden"}><span class="nc-lock-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></span><b>LOCKED</b><small>Reveals when the timer ends</small></div><button class="quick-add" data-add="${esc(p.id)}"${locked ? " disabled" : ""}>ADD TO CART +</button></div>
+      <h3>${esc(p.name)}</h3><p class="nc-price">Rs. ${Number(p.price || 0).toLocaleString("en-US")}</p><p class="delivery-note">FREE DELIVERY</p>
+      <button class="product-order" data-order="${esc(p.id)}"${locked ? " disabled" : ""}>${locked ? "LOCKED" : "ORDER NOW"}</button>
+    </article>`).join("");
+  grid.querySelectorAll("[data-add]").forEach(b => b.addEventListener("click", () => { if (locked) return; const it = items.find(p => p.id === b.dataset.add); if (it) addToCart(it); }));
+  grid.querySelectorAll("[data-order]").forEach(b => b.addEventListener("click", () => { if (locked) return; const it = items.find(p => p.id === b.dataset.order); if (it) orderProduct(it); }));
+  sec.hidden = false;
+
+  const reveal = () => {
+    if (!locked) return;
+    locked = false;
+    grid.querySelectorAll(".product-card").forEach((c, i) => {
+      setTimeout(() => {
+        c.classList.remove("nc-locked"); c.classList.add("nc-revealed");
+        const lk = c.querySelector(".nc-lock"); if (lk) setTimeout(() => { lk.hidden = true; }, 700);
+        const img = c.querySelector("img"), it = items[i]; if (img && it) img.alt = it.name;
+        const ob = c.querySelector("[data-order]"); if (ob) ob.textContent = "ORDER NOW";
+        c.removeAttribute("aria-label");
+        c.querySelectorAll("button").forEach(b => { b.disabled = false; });
+      }, i * 150);
+    });
+    try { showToast("New designs are now live!"); } catch (e) {}
+    setTimeout(() => { timer.hidden = true; }, 2500);
+  };
+
+  if (locked) {
+    $("#nc-timer-label").textContent = nc.countdownLabel || "OFFER ENDS IN";
+    timer.hidden = false;
+    const two = n => String(n).padStart(2, "0");
+    let t;
+    const tick = () => {
+      const left = endsAt - Date.now();
+      if (left <= 0) {
+        clearInterval(t);
+        ["d", "h", "m", "s"].forEach(k => { $("#nc-" + k).textContent = "00"; });
+        reveal(); return;
+      }
+      const s = Math.floor(left / 1000);
+      $("#nc-d").textContent = two(Math.floor(s / 86400));
+      $("#nc-h").textContent = two(Math.floor(s % 86400 / 3600));
+      $("#nc-m").textContent = two(Math.floor(s % 3600 / 60));
+      $("#nc-s").textContent = two(s % 60);
+    };
+    tick(); t = setInterval(tick, 1000);
+  }
+})();
