@@ -1,0 +1,52 @@
+HOW TO CONNECT ORDERS TO A GOOGLE SHEET  (with the 24-hour cancellation policy)
+
+1. Open (or create) a Google Sheet in the Google account where you want the orders.
+2. Extensions > Apps Script. Delete the sample code and paste everything from google-sheet-script.gs.
+   NEW: near the top, between the quotes of  ADMIN_KEY = ""  type a long secret password (8+ characters, e.g. wl-9Kd2-Qx77-mR4p). Save.
+   (Optional: type your email in NOTIFY_EMAIL to get an email for every order / cancellation.)
+3. Deploy > New deployment > type "Web app".
+   Execute as: Me.   Who has access: Anyone.   Click Deploy and allow the permissions.
+   (Google will ask to "send email as you" because the script can email you. Allow it. It only sends if NOTIFY_EMAIL is filled.)
+4. Copy the "Web app URL" (ends with /exec).
+5. Open config.js, paste the URL between the quotes in  sheetUrl: ""  and upload ALL website files to your hosting
+   (new file: cancel.js - it MUST be uploaded too).
+6. Hard refresh the site (Ctrl+F5).
+7. ADMIN PANEL ORDERS (new): open admin.html > Settings. Paste the Web app URL in "Google Sheet web app URL" and your secret
+   password in "Orders key (secret)" (must be EXACTLY the same text as ADMIN_KEY in the script). Select "Save settings".
+   Then open the "Orders" tab: every order shows with name, WhatsApp/mobile, address, town, district, items, total and status.
+   - New orders show a red number on the Orders tab. The page refreshes by itself every minute (or press Refresh).
+   - Cancelled orders (cancelled by the customer, or by you) are shown in RED with "CANCELLED by customer on <date and time>".
+   - You can change the status (NEW / CONFIRMED / SHIPPED / DELIVERED / CANCELLED) from the admin panel; the Google Sheet updates too.
+   - "Download CSV" saves all orders as a file. The last loaded list is also kept in the admin browser.
+   After changing the script: Deploy > Manage deployments > pencil icon > Version: New version > Deploy.
+   Do this admin setup in the browser you normally use for admin (the Orders key is saved per browser).
+
+IF YOU EDIT THE SCRIPT LATER: Deploy > Manage deployments > pencil icon > Version: New version > Deploy (the URL stays the same).
+
+HOW CANCELLATION WORKS
+- When an order is placed, the Google server saves the order time (its own clock) and a secret cancellation token (only a SHA-256 hash of it is stored in the sheet).
+- The customer sees: Order ID + Cancellation code + "Time left to cancel", and can cancel from MY ORDERS.
+- The 24-hour rule is checked by the Google script, not by the browser. Changing the phone/computer date or time does nothing.
+- After 24 hours the Cancel button disappears and the site says: "Cancellation Period Expired. You can no longer cancel this order."
+- Cancelled orders are NEVER deleted. The row turns red, Order Status = CANCELLED, and the time is saved in the "Cancelled At" column.
+- Cancelling twice changes nothing. Only orders with status NEW or CONFIRMED can be cancelled by the customer.
+- Another phone/computer: MY ORDERS > "Can't see your order?" > Order ID + Cancellation code.
+
+SHEET COLUMNS (A to S)
+A Order ID | B Date (server time) | C Name | D WhatsApp | E Mobile | F Address | G Items | H Subtotal | I Discount | J Total
+K Order Status (dropdown: NEW / CONFIRMED / SHIPPED / DELIVERED / CANCELLED) | L Updated | M Email | N District | O Town / City
+P Created At (server ms)  <- used for the 24-hour check, do not edit
+Q Cancel Token (hash)     <- do not edit
+R Cancelled At | S Cancelled By (Customer / Admin)
+If your sheet already has the old header row, the script adds the missing headers (P, Q, R, S) by itself on the next order.
+Do not delete or edit columns P and Q, or that order can no longer be cancelled by the customer.
+Orders placed with the OLD script have no token, so the customer cannot cancel them online (they can use WhatsApp).
+
+NOT WORKING? CHECKLIST
+- Open the Web app URL in a browser. You should see: Wallencia orders endpoint is working.
+  (If you see a Google sign-in page or "unable to open", deployment access is not "Anyone".)
+- The URL must end with /exec (not /dev).
+- Did you paste the URL in config.js AND upload it? Do a hard refresh (Ctrl+F5) on the site.
+- Created the script at script.google.com instead of inside the sheet? Put the Sheet ID in SHEET_ID in the script.
+- After EDITING the script: Deploy > Manage deployments > pencil icon > Version: New version > Deploy.
+- Admin > Settings > "Send test order to sheet" checks the link and adds a TEST ORDER row.

@@ -29,11 +29,15 @@
     <aside class="sidebar">
       <a class="brand" href="index.html">wallencia<span>.</span></a>
       <nav class="tabs" aria-label="Admin sections">
-        <button class="tab active" data-tab="products">Products</button>
+        <button class="tab active" data-tab="orders">Orders <span class="tab-badge" id="orders-badge" hidden></span></button>
+        <button class="tab" data-tab="products">Products</button>
         <button class="tab" data-tab="hero">Hero slides</button>
+        <button class="tab" data-tab="deal">Deal &amp; Countdown</button>
+        <button class="tab" data-tab="newcol">New collection</button>
         <button class="tab" data-tab="offer">Offer banner</button>
         <button class="tab" data-tab="reviews">Customer Feedback</button>
         <button class="tab" data-tab="discounts">Discounts</button>
+        <button class="tab" data-tab="announce">Announcement bar</button>
         <button class="tab" data-tab="settings">Settings</button>
       </nav>
       <div class="side-actions">
@@ -44,7 +48,23 @@
 
     <main class="panel">
       <!-- PRODUCTS -->
-      <section class="view" id="view-products">
+      <!-- ORDERS -->
+      <section class="view" id="view-orders">
+        <div class="view-head">
+          <div><h1>Orders</h1><p class="sub" id="orders-sync">Orders come straight from your Google Sheet.</p></div>
+          <div class="row-gap"><button class="btn ghost" id="orders-csv" type="button">Download CSV</button><button class="btn dark" id="orders-refresh" type="button">Refresh</button></div>
+        </div>
+        <div class="order-stats" id="order-stats"></div>
+        <div class="order-filters">
+          <input id="order-search" type="search" placeholder="Search name, phone, order ID, town…" aria-label="Search orders">
+          <select id="order-filter" aria-label="Filter by status"><option value="all">All orders</option><option value="NEW">New</option><option value="CONFIRMED">Confirmed</option><option value="SHIPPED">Shipped</option><option value="DELIVERED">Delivered</option><option value="CANCELLED">Cancelled</option></select>
+        </div>
+        <p class="form-error" id="orders-error" role="alert"></p>
+        <div id="orders-list"></div>
+      </section>
+
+      <!-- PRODUCTS -->
+      <section class="view" id="view-products" hidden>
         <div class="view-head">
           <div><h1>Products</h1><p class="sub" id="product-count"></p></div>
           <button class="btn dark" id="add-product">Add product</button>
@@ -57,6 +77,11 @@
           <h2>Artwork categories / themes</h2><p class="sub">Add themes such as Flower Design or Sun & Moon separately for each panel type.</p>
           <div class="theme-controls"><label>Panel type<select id="theme-panel"><option value="single-panel">Single Panel</option><option value="three-panel">3 Panel</option><option value="four-panel">4 Panel</option><option value="five-panel">5 Panel</option></select></label><label>New theme name<input id="theme-new-name" placeholder="e.g. Flower Design"></label><button class="btn ghost" id="theme-add" type="button">Add theme</button></div>
           <div id="theme-list" class="theme-chips"></div>
+        </div>
+        <div class="card theme-manager">
+          <h2>Sizes (for all products)</h2><p class="sub">Customers pick one of these when they tap Add to cart. Type the full price for each size (e.g. 4500). That price replaces the product price, it is not added to it. Leave 0 to use the product's own price. Remove every size to skip the size step.</p>
+          <div class="theme-controls"><label>Size name<input id="size-name" maxlength="40" placeholder="e.g. Medium 18x24 in"></label><label>Price for this size (Rs.)<input id="size-extra" type="number" min="0" step="1" value="0"></label><button class="btn dark" id="size-add" type="button">Add size</button></div>
+          <div id="size-list" class="theme-chips"></div>
         </div>
         <div class="table-wrap">
           <table class="products-table">
@@ -73,6 +98,74 @@
           <div class="row-gap"><button class="btn ghost" id="add-slide">Add slide</button><button class="btn dark" id="save-hero">Save slides</button></div>
         </div>
         <div id="hero-list" class="stack"></div>
+      </section>
+
+      <!-- DEAL & COUNTDOWN -->
+      <section class="view" id="view-deal" hidden>
+        <div class="view-head">
+          <div><h1>Deal &amp; Countdown</h1><p class="sub">A limited-time deal shown above the home page slider. Pick a design, set the discount and when the timer ends.</p></div>
+          <button class="btn dark" id="save-deal">Save deal</button>
+        </div>
+        <div class="card form-grid" id="deal-form">
+          <label class="wide"><span><input type="checkbox" id="deal-enabled" style="width:auto;margin-right:8px">Show this deal on the website</span></label>
+          <label>Small heading<input id="deal-label" maxlength="40" placeholder="TODAY'S DEAL"></label>
+          <label>Design on offer<select id="deal-product"></select></label>
+          <label class="wide">Short message <small>(optional)</small><input id="deal-headline" maxlength="120" placeholder="Limited time only..."></label>
+          <label>Discount type<select id="deal-type"><option value="percent">Percentage (%)</option><option value="fixed">Fixed amount (Rs.)</option></select></label>
+          <label>Discount amount<input id="deal-value" type="number" min="1" step="1" value="20"></label>
+          <label class="wide">Deal ends on<input id="deal-end" type="datetime-local"></label>
+          <div class="wide row-gap">
+            <button type="button" class="btn ghost small" data-add-hours="24">Ends in 24 hours (daily deal)</button>
+            <button type="button" class="btn ghost small" data-add-hours="72">Ends in 3 days</button>
+            <button type="button" class="btn ghost small" data-add-hours="168">Ends in 7 days (weekly deal)</button>
+          </div>
+        </div>
+        <div class="card"><h2>Preview</h2><div class="deal-preview" id="deal-preview"></div></div>
+        <p class="sub">When the time runs out the deal disappears automatically, and any deal item still in a customer's cart goes back to its normal price. This is separate from the cart “Bundle discounts”.</p>
+      </section>
+
+      <!-- NEW COLLECTION -->
+      <section class="view" id="view-newcol" hidden>
+        <div class="view-head">
+          <div><h1>New design collection</h1><p class="sub" id="nc-count">Shown on the home page between Collections and Bestsellers.</p></div>
+          <button class="btn dark" id="save-newcol">Save section</button>
+        </div>
+        <div class="card form-grid" id="newcol-form">
+          <label class="wide"><span><input type="checkbox" id="nc-enabled" style="width:auto;margin-right:8px">Show this section on the website</span></label>
+          <label>Small heading<input id="nc-eyebrow-in" maxlength="40" placeholder="JUST LANDED"></label>
+          <label>Section title<input id="nc-title-in" maxlength="80" placeholder="New design collection"></label>
+          <label class="wide">Short message <small>(optional)</small><input id="nc-text-in" maxlength="160" placeholder="Fresh designs, just added..."></label>
+          <label class="wide"><span><input type="checkbox" id="nc-cd-enabled" style="width:auto;margin-right:8px">Show a countdown timer</span></label>
+          <label>Countdown label<input id="nc-cd-label" maxlength="40" placeholder="NEW DROP ENDS IN"></label>
+          <label>Countdown ends on<input id="nc-cd-end" type="datetime-local"></label>
+          <div class="wide row-gap">
+            <button type="button" class="btn ghost small" data-nc-hours="24">Ends in 24 hours</button>
+            <button type="button" class="btn ghost small" data-nc-hours="72">Ends in 3 days</button>
+            <button type="button" class="btn ghost small" data-nc-hours="168">Ends in 7 days</button>
+          </div>
+          <p class="sub wide">When the timer reaches zero it hides automatically; the designs stay on the website. The section stays hidden until you add at least one design.</p>
+        </div>
+        <div class="view-head"><div><h2 style="font:500 22px var(--serif);margin:0">Designs in this collection</h2></div><button class="btn dark" id="add-newitem">Add design</button></div>
+        <div class="table-wrap">
+          <table class="products-table">
+            <thead><tr><th>Image</th><th>Name</th><th>Panel type</th><th>Price</th><th>Tag</th><th></th></tr></thead>
+            <tbody id="nc-rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ANNOUNCEMENT BAR -->
+      <section class="view" id="view-announce" hidden>
+        <div class="view-head">
+          <div><h1>Announcement bar</h1><p class="sub">The text that scrolls across the top of every page.</p></div>
+          <button class="btn dark" id="save-announce">Save announcement</button>
+        </div>
+        <div class="card form-grid">
+          <label class="wide"><span><input type="checkbox" id="an-enabled" style="width:auto;margin-right:8px">Show the announcement bar</span></label>
+          <label class="wide">Sentence<input id="an-text" maxlength="160" placeholder="A little art makes a big difference..."></label>
+          <label>Scroll speed<select id="an-speed"><option value="slow">Slow</option><option value="normal">Normal</option><option value="fast">Fast</option></select></label>
+        </div>
+        <div class="card"><h2>Preview</h2><div class="announce-preview" id="an-preview"></div></div>
       </section>
 
       <!-- OFFER BANNER -->
@@ -94,7 +187,7 @@
             <label class="wide">Description<input data-o="text"></label>
             <label>Button text<input data-o="button"></label>
             <label>Button goes to<select data-o="link" id="offer-link">
-              <option value="#categories">Collections</option><option value="#bestsellers">Bestsellers</option><option value="#about">Our story</option><option value="#contact">Contact</option>
+              <option value="#categories">Collections</option><option value="#new-collection">New collection</option><option value="#bestsellers">Bestsellers</option><option value="#about">Our story</option><option value="#contact">Contact</option>
               <option value="collection.html?category=single-panel">Single Panel Art</option><option value="collection.html?category=three-panel">3 Panel Art</option><option value="collection.html?category=four-panel">4 Panel Art</option><option value="collection.html?category=five-panel">5 Panel Art</option>
             </select></label>
           </div>
@@ -106,6 +199,11 @@
         <div class="view-head">
           <div><h1>Customer Feedback</h1><p class="sub" id="review-count">Manage the reviews shown in “Spaces made special.”</p></div>
           <button class="btn dark" id="add-review">Add feedback</button>
+        </div>
+        <div class="card form-grid" id="review-heading-form">
+          <label>Small heading<input data-h="eyebrow" maxlength="40"></label>
+          <label>Section title<input data-h="title" maxlength="80"></label>
+          <div class="wide"><button class="btn ghost" id="save-review-heading" type="button">Save heading</button></div>
         </div>
         <div class="review-admin-list" id="review-list"></div>
         <p class="sub">Photos are compressed before saving. Keep voice messages under 1 MB because this demo stores content in this browser.</p>
@@ -125,16 +223,18 @@
       <!-- SETTINGS -->
       <section class="view" id="view-settings" hidden>
         <div class="view-head">
-          <div><h1>Settings</h1><p class="sub">Announcement bar, WhatsApp and contact details.</p></div>
+          <div><h1>Settings</h1><p class="sub">WhatsApp and contact details.</p></div>
           <button class="btn dark" id="save-settings">Save settings</button>
         </div>
         <div class="card form-grid" id="settings-form">
-          <label class="wide">Announcement bar text <small>(scrolls across the top of every page)</small><input data-s="announcement"></label>
           <label>WhatsApp number<input data-s="whatsapp" inputmode="numeric" placeholder="94771234567"><small>Country code first, digits only. No + or spaces.</small></label>
           <label>WhatsApp first message<input data-s="whatsappMessage"></label>
           <label>Email<input data-s="email" type="email"></label>
           <label>Phone<input data-s="phone"></label>
           <label class="wide">Opening hours<input data-s="hours"></label>
+          <label class="wide">Google Sheet web app URL (orders)<input data-s="sheetUrl" placeholder="https://script.google.com/macros/s/.../exec"><small>Customer orders are saved to your Google Sheet through this link. IMPORTANT: also paste the same link into config.js (sheetUrl) and upload that file, otherwise customers\' phones cannot send orders. Steps are in ORDERS-SETUP.txt.</small></label>
+          <label class="wide">Orders key (secret)<input data-k="adminKey" type="password" autocomplete="off" placeholder="the same text as ADMIN_KEY in the Google script"><small>Lets this admin panel read and manage orders from your Google Sheet. Saved only in this browser (it is not in the backup file). Select “Save settings” after typing it.</small></label>
+          <div class="wide"><button class="btn ghost" id="test-sheet" type="button">Send test order to sheet</button></div>
         </div>
 
         <div class="card form-grid">
@@ -173,11 +273,40 @@
         <label>Starting price (Rs.)<input id="p-price" type="number" min="0" step="1" required></label>
         <label>Tag <small>(optional)</small><input id="p-tag" maxlength="14" placeholder="NEW"></label>
       </div>
+      <label>Description <small>(optional)</small><textarea id="p-desc" rows="2" maxlength="220" placeholder="Short description shown on the collection page"></textarea></label>
+      <div class="two">
+        <label>Old price (Rs.) <small>(optional, shows discount badge)</small><input id="p-old" type="number" min="0" step="1"></label>
+        
+      </div>
       <label>Image link<input id="p-image" placeholder="https://..."></label>
       <label class="file-btn btn ghost">Or upload a photo<input type="file" id="p-file" accept="image/*" hidden></label>
       <img id="p-preview" class="preview" alt="" hidden>
       <p class="form-error" id="p-error" role="alert"></p>
       <div class="dialog-actions"><button type="button" class="btn ghost" id="p-cancel">Cancel</button><button type="submit" class="btn dark">Save product</button></div>
+    </form>
+  </dialog>
+
+  <!-- New collection design dialog -->
+  <dialog id="newitem-dialog">
+    <form method="dialog" id="newitem-form" class="dialog-card">
+      <h2 id="newitem-title">Add design</h2>
+      <input type="hidden" id="ni-id">
+      <label>Name<input id="ni-name" required maxlength="80"></label>
+      <div class="two">
+        <label>Panel type<select id="ni-category">
+          <option value="single-panel">Single Panel Art</option>
+          <option value="three-panel">3 Panel Art</option>
+          <option value="four-panel">4 Panel Art</option>
+          <option value="five-panel">5 Panel Art</option>
+        </select></label>
+        <label>Price (Rs.)<input id="ni-price" type="number" min="0" step="1" required></label>
+        <label>Tag <small>(optional)</small><input id="ni-tag" maxlength="14" placeholder="NEW"></label>
+      </div>
+      <label>Image link<input id="ni-image" placeholder="https://..."></label>
+      <label class="file-btn btn ghost">Or upload a photo<input type="file" id="ni-file" accept="image/*" hidden></label>
+      <img id="ni-preview" class="preview" alt="" hidden>
+      <p class="form-error" id="ni-error" role="alert"></p>
+      <div class="dialog-actions"><button type="button" class="btn ghost" id="ni-cancel">Cancel</button><button type="submit" class="btn dark">Save design</button></div>
     </form>
   </dialog>
 
@@ -193,15 +322,18 @@
       <label>Customer photo (optional)<input type="file" id="r-photo-file" accept="image/*"></label>
       <input type="hidden" id="r-photo">
       <img id="r-photo-preview" class="preview" alt="Customer photo preview" hidden>
+      <button type="button" class="btn ghost small" id="r-photo-clear" hidden>Remove photo</button>
       <label>Voice message (optional)<input type="file" id="r-audio-file" accept="audio/*"></label>
       <input type="hidden" id="r-audio">
       <audio id="r-audio-preview" controls hidden></audio>
+      <button type="button" class="btn ghost small" id="r-audio-clear" hidden>Remove voice message</button>
       <p class="form-error" id="r-error" role="alert"></p>
       <div class="dialog-actions"><button type="button" class="btn ghost" id="r-cancel">Cancel</button><button type="submit" class="btn dark">Save feedback</button></div>
     </form>
   </dialog>
 
   <div class="toast" role="status" aria-live="polite"></div>
+  <script src="config.js"></script>
   <script src="store.js"></script>
   <script src="admin.js"></script>
 </body>

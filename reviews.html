@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Read what Wallencia customers say about their wall art.">
+  <title>Customer Feedback | Wallencia</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="page-loader" aria-hidden="true"><span class="loader-brand">wallencia<span>.</span></span></div>
+  <script>try{if(sessionStorage.getItem("w_seen"))document.getElementById("page-loader").classList.add("plain")}catch(e){}</script>
+  <div class="announcement" id="announcement"></div>
+  <header class="site-header">
+    <a class="brand" href="index.html">wallencia<span>.</span></a>
+    <nav class="right-nav"><a href="index.html#categories">COLLECTIONS</a><a href="index.html#contact">CONTACT</a><a class="orders-link" href="orders.html">MY ORDERS</a><a class="icon-button cart-button" href="cart.html" aria-label="Shopping cart">♧ <span class="cart-count">0</span></a></nav>
+  </header>
+  <main>
+    <section class="reviews reviews-page section-wrap">
+      <p class="eyebrow" id="reviews-eyebrow">KIND WORDS</p>
+      <h1 id="reviews-title">Spaces made special.</h1>
+      <div class="review-grid" id="review-grid"></div>
+      <div class="reviews-back"><a class="text-link" href="index.html">← BACK TO HOME</a></div>
+    </section>
+  </main>
+  <footer class="site-footer"><div class="footer-bottom"><span>© Wallencia</span><a href="index.html">Back to home ↑</a></div></footer>
+  <script src="config.js"></script>
+  <script src="store.js"></script>
+  <script src="reviews.js"></script>
+  <script src="transition.js"></script>
+</body>
+</html>

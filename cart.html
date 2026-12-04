@@ -3,4 +3,46 @@
 .cart-wrap{max-width:1050px;margin:55px auto 90px;padding:0 5.5%}.cart-wrap h1{font:500 clamp(2rem,5vw,3.4rem) 'Playfair Display',serif}.cart-layout{display:grid;grid-template-columns:1.5fr 1fr;gap:28px;margin-top:28px}.cart-items,.cart-summary{background:#f7f4ed;padding:22px}.cart-row{display:grid;grid-template-columns:92px 1fr auto;gap:16px;align-items:center;padding:14px 0;border-bottom:1px solid #ddd6ca}.cart-row img{width:92px;height:100px;object-fit:cover}.cart-row h3{margin:0 0 7px}.qty-controls{display:flex;align-items:center;gap:10px;margin-top:9px}.qty-controls button,.remove-item{border:1px solid #c9c0b3;background:white;padding:5px 10px;cursor:pointer}.remove-item{color:#9b4139}.summary-line{display:flex;justify-content:space-between;margin:13px 0}.summary-total{font-size:1.2rem;font-weight:700;border-top:1px solid #ccc;padding-top:15px}.free-delivery{color:#4f7557;font-weight:700}.checkout{width:100%;padding:15px;border:0;background:#28251f;color:white;letter-spacing:.1em;cursor:pointer;margin-top:14px}.empty-cart{text-align:center;padding:50px 15px}.discount-line{color:#4f7557}.cart-note{font-size:.82rem;color:#777}@media(max-width:700px){.cart-layout{grid-template-columns:1fr}.cart-row{grid-template-columns:70px 1fr}.cart-row>strong{grid-column:2}.cart-row img{width:70px;height:80px}}
 </style></head><body>
   <div id="page-loader" aria-hidden="true"><span class="loader-brand">wallencia<span>.</span></span></div>
-  <script>try{if(sessionStorage.getItem("w_seen"))document.getElementById("page-loader").classList.add("plain")}catch(e){}</script><div class="announcement" id="announcement"></div><header class="site-header"><a class="brand" href="index.html">wallencia<span>.</span></a><nav class="right-nav"><a href="index.html#categories">COLLECTIONS</a><a href="index.html#contact">CONTACT</a><a class="icon-button cart-button" href="cart.html" aria-label="Shopping cart">♧ <span class="cart-count">0</span></a></nav></header><main class="cart-wrap"><p class="eyebrow">YOUR SELECTION</p><h1>Your shopping cart</h1><div id="cart-content"></div></main><footer class="site-footer"><div class="footer-bottom"><span>© Wallencia</span><a href="index.html">Continue shopping ↑</a></div></footer><script src="store.js"></script><script src="cart.js"></script><script src="transition.js"></script></body></html>
+  <script>try{if(sessionStorage.getItem("w_seen"))document.getElementById("page-loader").classList.add("plain")}catch(e){}</script><div class="announcement" id="announcement"></div><header class="site-header"><a class="brand" href="index.html">wallencia<span>.</span></a><nav class="right-nav"><a href="index.html#categories">COLLECTIONS</a><a href="index.html#contact">CONTACT</a><a class="orders-link" href="orders.html">MY ORDERS</a><a class="icon-button cart-button" href="cart.html" aria-label="Shopping cart">♧ <span class="cart-count">0</span></a></nav></header><main class="cart-wrap"><p class="eyebrow">YOUR SELECTION</p><h1>Your shopping cart</h1><div id="cart-content"></div></main><footer class="site-footer"><div class="footer-bottom"><span>© Wallencia</span><a href="index.html">Continue shopping ↑</a></div></footer><dialog id="order-dialog"><form class="order-card co-form" novalidate>
+<div class="co-left">
+  <div class="co-head"><h2>Contact</h2><a href="orders.html" class="co-login" tabindex="-1">My orders</a></div>
+  <div class="fl"><input name="email" type="email" maxlength="120" autocomplete="email" placeholder=" " id="f-email"><label for="f-email">Email (optional)</label></div>
+  <h2>Delivery</h2>
+  <div class="fl fl-select"><select name="district" id="f-district" required autocomplete="address-level1"><option value="">Select district</option><option>Ampara</option><option>Anuradhapura</option><option>Badulla</option><option>Batticaloa</option><option>Colombo</option><option>Galle</option><option>Gampaha</option><option>Hambantota</option><option>Jaffna</option><option>Kalutara</option><option>Kandy</option><option>Kegalle</option><option>Kilinochchi</option><option>Kurunegala</option><option>Mannar</option><option>Matale</option><option>Matara</option><option>Monaragala</option><option>Mullaitivu</option><option>Nuwara Eliya</option><option>Polonnaruwa</option><option>Puttalam</option><option>Ratnapura</option><option>Trincomalee</option><option>Vavuniya</option></select><label for="f-district">District</label></div>
+  <div class="co-row"><div class="fl"><input name="first" required maxlength="40" autocomplete="given-name" placeholder=" " id="f-first"><label for="f-first">First name</label></div><div class="fl"><input name="last" maxlength="40" autocomplete="family-name" placeholder=" " id="f-last"><label for="f-last">Last name (optional)</label></div></div>
+  <div class="fl"><input name="address" required maxlength="250" autocomplete="street-address" placeholder=" " id="f-address"><label for="f-address">Address</label></div>
+  <div class="co-row"><div class="fl"><input name="city" required maxlength="60" autocomplete="address-level2" placeholder=" " id="f-city"><label for="f-city">City</label></div><div class="fl"><input name="postal" maxlength="10" inputmode="numeric" autocomplete="postal-code" placeholder=" " id="f-postal"><label for="f-postal">Postal code (optional)</label></div></div>
+  <div class="co-row"><div class="fl"><input name="phone" type="tel" required maxlength="20" autocomplete="tel" placeholder=" " id="f-phone"><label for="f-phone">Phone</label></div><div class="fl"><input name="phone2" type="tel" maxlength="20" placeholder=" " id="f-phone2"><label for="f-phone2">Phone 2 (optional)</label></div></div>
+  <h2 class="co-pay-title">Payment</h2>
+  <div class="co-pay"><span class="co-radio"></span><div><b>Cash on delivery (COD)</b><small>Pay when your order arrives. We confirm your order on WhatsApp.</small></div></div>
+  <p class="order-error" role="alert"></p>
+  <div class="order-actions"><button type="button" class="order-cancel">CANCEL</button><button type="submit" class="order-confirm">CONFIRM ORDER</button></div>
+</div>
+<aside class="co-right">
+  <div class="co-items"></div>
+  <div class="co-disc"><input class="co-code" placeholder="Discount code" aria-label="Discount code"><button type="button" class="co-apply" disabled>Apply</button></div>
+  <p class="co-code-msg" role="status"></p>
+  <div class="co-line"><span class="co-sub-label">Subtotal</span><span class="co-sub"></span></div>
+  <div class="co-line co-disc-line" hidden><span>Bundle discount</span><span class="co-disc-val"></span></div>
+  <div class="co-line"><span>Shipping</span><span>Rs: 0.00</span></div>
+  <div class="co-line co-total"><span>Total</span><span class="od-total"></span></div>
+</aside>
+</form>
+<div class="order-done" hidden>
+  <div class="done-icon" aria-hidden="true">✓</div>
+  <h2>Order Placed Successfully!</h2>
+  <p class="done-lead">Your order has been received successfully.</p>
+  <div class="order-ref"><span>Order ID</span><b class="order-id"></b></div>
+  <div class="order-ref"><span>Cancellation code</span><b class="order-token"></b></div>
+  <div class="policy-box" role="note">
+    <strong class="policy-title">⚠ Important – Cancellation Policy</strong>
+    <p>You can cancel your order within 24 hours of placing it. After 24 hours, order cancellation will no longer be available.</p>
+    <p class="policy-time"><span>Time left to cancel</span><b class="policy-remaining js-remaining" data-expires=""></b></p>
+  </div>
+  <p class="cart-note">We will contact you on WhatsApp soon to confirm your order. Please save your Order ID and cancellation code.</p>
+  <a class="done-link" href="orders.html">VIEW / CANCEL MY ORDER</a>
+  <button type="button" class="order-close">CLOSE</button>
+</div>
+</dialog>
+<script src="config.js"></script><script src="towns.js"></script>
+  <script src="store.js"></script><script src="cancel.js"></script><script src="cart.js"></script><script src="transition.js"></script></body></html>

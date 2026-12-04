@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>My Orders | Wallencia</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css"></head><body>
+  <div id="page-loader" aria-hidden="true"><span class="loader-brand">wallencia<span>.</span></span></div>
+  <script>try{if(sessionStorage.getItem("w_seen"))document.getElementById("page-loader").classList.add("plain")}catch(e){}</script>
+  <div class="announcement" id="announcement"></div>
+  <header class="site-header"><a class="brand" href="index.html">wallencia<span>.</span></a><nav class="right-nav"><a href="index.html#categories">COLLECTIONS</a><a href="index.html#contact">CONTACT</a><a class="orders-link" href="orders.html">MY ORDERS</a><a class="icon-button cart-button" href="cart.html" aria-label="Shopping cart">♧ <span class="cart-count">0</span></a></nav></header>
+  <main class="orders-wrap">
+    <p class="eyebrow">YOUR ORDERS</p>
+    <h1>My orders</h1>
+    <p class="orders-intro">Orders placed on this device are listed here.</p>
+    <div class="policy-box" role="note"><strong class="policy-title">⚠ Cancellation Policy</strong><p>You can cancel your order within 24 hours of placing it. After 24 hours, order cancellation will no longer be available.</p></div>
+    <div id="orders-list"></div>
+    <section class="order-find">
+      <h2>Can't see your order?</h2>
+      <p class="cart-note">Placed it on another phone or computer? Enter the order ID and the cancellation code shown after you placed the order.</p>
+      <form id="find-form" novalidate>
+        <input name="oid" placeholder="Order ID (e.g. W-LXYZ123)" maxlength="30" autocomplete="off">
+        <input name="code" placeholder="Cancellation code" maxlength="40" autocomplete="off">
+        <button type="submit">FIND ORDER</button>
+      </form>
+      <p class="order-error" id="find-error" role="alert"></p>
+    </section>
+  </main>
+  <footer class="site-footer"><div class="footer-bottom"><span>© Wallencia</span><a href="index.html">Back to home ↑</a></div></footer>
+  <script src="config.js"></script><script src="store.js"></script><script src="cancel.js"></script><script src="orders.js"></script><script src="transition.js"></script></body></html>
