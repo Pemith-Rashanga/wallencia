@@ -7,18 +7,19 @@
   <main class="orders-wrap">
     <p class="eyebrow">YOUR ORDERS</p>
     <h1>My orders</h1>
-    <p class="orders-intro">Orders placed on this device are listed here. You can cancel an order until it has been shipped.</p>
+    <p class="orders-intro">Orders placed on this device are listed here.</p>
+    <div class="policy-box" role="note"><strong class="policy-title">⚠ Cancellation Policy</strong><p>You can cancel your order within 24 hours of placing it. After 24 hours, order cancellation will no longer be available.</p></div>
     <div id="orders-list"></div>
     <section class="order-find">
       <h2>Can't see your order?</h2>
-      <p class="cart-note">Placed it on another phone or computer? Enter the order ID and the WhatsApp number you used.</p>
+      <p class="cart-note">Placed it on another phone or computer? Enter the order ID and the cancellation code shown after you placed the order.</p>
       <form id="find-form" novalidate>
         <input name="oid" placeholder="Order ID (e.g. W-LXYZ123)" maxlength="30" autocomplete="off">
-        <input name="phone" type="tel" placeholder="WhatsApp number" maxlength="20">
+        <input name="code" placeholder="Cancellation code" maxlength="40" autocomplete="off">
         <button type="submit">FIND ORDER</button>
       </form>
       <p class="order-error" id="find-error" role="alert"></p>
     </section>
   </main>
   <footer class="site-footer"><div class="footer-bottom"><span>© Wallencia</span><a href="index.html">Back to home ↑</a></div></footer>
-  <script src="config.js"></script><script src="store.js"></script><script src="orders.js"></script><script src="transition.js"></script></body></html>
+  <script src="config.js"></script><script src="store.js"></script><script src="cancel.js"></script><script src="orders.js"></script><script src="transition.js"></script></body></html>

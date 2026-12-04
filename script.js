@@ -71,13 +71,13 @@ const getCart = () => { try { return JSON.parse(localStorage.getItem(CART_KEY) |
 const saveCart = cart => localStorage.setItem(CART_KEY, JSON.stringify(cart));
 const cartCounter = document.querySelector(".cart-count");
 function updateCartCount() { if (cartCounter) cartCounter.textContent = getCart().reduce((n, item) => n + Number(item.qty || 1), 0); }
-function addToCart(product) {
+function addToCart(product, btn) {
   WSizePicker.open(product, data.sizes, s => {
     const price = s.price, cid = s.label ? `${product.id}::${s.label}` : product.id, name = s.label ? `${product.name} (${s.label})` : product.name;
     const cart = getCart(), found = cart.find(item => item.id === cid);
     if (found) found.qty = Number(found.qty || 1) + 1;
     else cart.push({ id: cid, name, price, image: product.image, qty: 1 });
-    saveCart(cart); updateCartCount(); showToast(`${name} added to cart`);
+    saveCart(cart); updateCartCount(); showToast(`${name} added to cart`); if (window.WFx) WFx.added(btn);
   });
 }
 function orderProduct(product) {
@@ -92,11 +92,11 @@ function orderProduct(product) {
 function renderProducts(list) {
   productGrid.innerHTML = list.length ? list.map(p => `
     <article class="product-card">
-      <div class="product-image">${p.tag ? `<span class="product-tag">${esc(p.tag)}</span>` : ""}<img src="${esc(safeUrl(p.image))}" alt="${esc(p.name)}"><button class="quick-add" data-add="${esc(p.id)}">ADD TO CART +</button></div>
+      <div class="product-image">${p.tag ? `<span class="product-tag">${esc(p.tag)}</span>` : ""}<img src="${esc(safeUrl(p.image))}" alt="${esc(p.name)}"><button class="quick-add" data-add="${esc(p.id)}"><span class="qa-label">Add to basket</span><i class="qa-ic" aria-hidden="true"></i></button></div>
       <h3>${esc(p.name)}</h3><p>Rs. ${Number(p.price).toLocaleString("en-US")}</p><p class="delivery-note">FREE DELIVERY</p>
       <button class="product-order" data-order="${esc(p.id)}">ORDER NOW</button>
     </article>`).join("") : `<p class="no-results">No products found. Try a different search.</p>`;
-  productGrid.querySelectorAll("[data-add]").forEach(button => button.addEventListener("click", () => { const item = list.find(p => p.id === button.dataset.add); if (item) addToCart(item); }));
+  productGrid.querySelectorAll("[data-add]").forEach(button => button.addEventListener("click", () => { const item = list.find(p => p.id === button.dataset.add); if (item) addToCart(item, button); }));
   productGrid.querySelectorAll("[data-order]").forEach(button => button.addEventListener("click", () => { const item = list.find(p => p.id === button.dataset.order); if (item) orderProduct(item); }));
 }
 
@@ -239,12 +239,12 @@ document.querySelector("#newsletter-form").addEventListener("submit", event => {
   tick(); timer = setInterval(tick, 1000);
 
   // Add to cart at the deal price (separate cart line, so the discount stays attached to this design)
-  $("#deal-add").addEventListener("click", () => {
+  $("#deal-add").addEventListener("click", ev => {
     if (d.endsAt <= Date.now()) { band.hidden = true; return; }
     const cart = getCart(), id = "deal:" + p.id, found = cart.find(i => i.id === id);
     if (found) found.qty = Number(found.qty || 1) + 1;
     else cart.push({ id, productId: p.id, name: p.name, price: d.price, originalPrice: d.original, dealEnd: d.endsAt, image: p.image, qty: 1 });
-    saveCart(cart); updateCartCount(); showToast(`${p.name} added at deal price`);
+    saveCart(cart); updateCartCount(); showToast(`${p.name} added at deal price`); if (window.WFx) WFx.added(ev.currentTarget);
   });
   // Order straight away: add at the deal price and open the order form
   $("#deal-order").addEventListener("click", () => {
@@ -272,11 +272,11 @@ document.querySelector("#newsletter-form").addEventListener("submit", event => {
   const grid = $("#new-grid");
   grid.innerHTML = items.map(p => `
     <article class="product-card${locked ? " nc-locked" : ""}"${locked ? ' aria-label="Locked design, reveals when the countdown ends"' : ""}>
-      <div class="product-image">${p.tag ? `<span class="product-tag">${esc(p.tag)}</span>` : ""}<img src="${esc(safeUrl(p.image))}" alt="${locked ? "" : esc(p.name)}" loading="lazy">${p.category ? `<span class="nc-panel">${esc(panelNames[p.category] || "")}</span>` : ""}<div class="nc-lock" ${locked ? "" : "hidden"}><span class="nc-lock-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></span><b>LOCKED</b><small>Reveals when the timer ends</small></div><button class="quick-add" data-add="${esc(p.id)}"${locked ? " disabled" : ""}>ADD TO CART +</button></div>
+      <div class="product-image">${p.tag ? `<span class="product-tag">${esc(p.tag)}</span>` : ""}<img src="${esc(safeUrl(p.image))}" alt="${locked ? "" : esc(p.name)}" loading="lazy">${p.category ? `<span class="nc-panel">${esc(panelNames[p.category] || "")}</span>` : ""}<div class="nc-lock" ${locked ? "" : "hidden"}><span class="nc-lock-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></span><b>LOCKED</b><small>Reveals when the timer ends</small></div><button class="quick-add" data-add="${esc(p.id)}"${locked ? " disabled" : ""}><span class="qa-label">Add to basket</span><i class="qa-ic" aria-hidden="true"></i></button></div>
       <h3>${esc(p.name)}</h3><p class="nc-price">Rs. ${Number(p.price || 0).toLocaleString("en-US")}</p><p class="delivery-note">FREE DELIVERY</p>
       <button class="product-order" data-order="${esc(p.id)}"${locked ? " disabled" : ""}>${locked ? "LOCKED" : "ORDER NOW"}</button>
     </article>`).join("");
-  grid.querySelectorAll("[data-add]").forEach(b => b.addEventListener("click", () => { if (locked) return; const it = items.find(p => p.id === b.dataset.add); if (it) addToCart(it); }));
+  grid.querySelectorAll("[data-add]").forEach(b => b.addEventListener("click", () => { if (locked) return; const it = items.find(p => p.id === b.dataset.add); if (it) addToCart(it, b); }));
   grid.querySelectorAll("[data-order]").forEach(b => b.addEventListener("click", () => { if (locked) return; const it = items.find(p => p.id === b.dataset.order); if (it) orderProduct(it); }));
   sec.hidden = false;
 
