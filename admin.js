@@ -311,8 +311,9 @@ $("#offer-file").addEventListener("change", async e => {
 $("#save-offer").addEventListener("click", () => persist("Offer banner saved"));
 
 // ---------- Settings ----------
-function renderSettings() { $$("[data-s]").forEach(i => i.value = data[i.dataset.s] ?? ""); }
+function renderSettings() { $$("[data-s]").forEach(i => i.value = data[i.dataset.s] ?? ""); $$("[data-k]").forEach(i => i.value = localStorage.getItem(KEY_PREFIX + i.dataset.k) || ""); }
 $("#save-settings").addEventListener("click", () => {
+  $$("[data-k]").forEach(i => { try { localStorage.setItem(KEY_PREFIX + i.dataset.k, i.value.trim()); } catch (e) {} });
   $$("[data-s]").forEach(i => data[i.dataset.s] = i.value.trim());
   data.whatsapp = data.whatsapp.replace(/\D/g, "");
   renderSettings();
@@ -327,7 +328,7 @@ $("#test-sheet").addEventListener("click", async () => {
       const r = await fetch(url + "?action=ping"), j = await r.json();
       if (!j.ok) throw 0;
     } catch (_) { toast("The link did not answer correctly. Deploy as Web app with access “Anyone”, and re-deploy a NEW VERSION of the latest script."); return; }
-    await fetch(url, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ orderId: "TEST-" + Date.now().toString(36).toUpperCase(), date: new Date().toLocaleString("en-GB", { timeZone: "Asia/Colombo" }), name: "TEST ORDER", phone1: "0000000000", phone2: "", address: "Test from admin panel", items: "Test item x1", subtotal: 0, discount: 0, total: 0 }) });
+    await fetch(url, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ orderId: "TEST-" + Date.now().toString(36).toUpperCase(), token: Array.from(crypto.getRandomValues(new Uint8Array(20)), b => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[b & 31]).join(""), name: "TEST ORDER", phone1: "0000000000", phone2: "", address: "Test from admin panel", items: "Test item x1", subtotal: 0, discount: 0, total: 0 }) });
     toast("Link works ✓ Test order sent. Check your sheet in a few seconds.");
   } catch (e) { toast("Could not reach Google. Check the link and your internet."); }
 });
@@ -358,7 +359,7 @@ $("#reset").addEventListener("click", () => {
   if (confirm("Reset products, slides and settings to the original defaults?")) { WStore.reset(); data = WStore.load(); renderAll(); toast("Reset to defaults"); }
 });
 
-function renderAll() { renderProducts(); renderHero(); renderSettings(); renderThemeManager(); renderDiscount(); renderOffer(); renderReviews(); renderReviewHeading(); renderDeal(); renderAnnounce(); renderNewCol(); renderSizes(); }
+function renderAll() { renderOrders(); loadOrders(true); renderProducts(); renderHero(); renderSettings(); renderThemeManager(); renderDiscount(); renderOffer(); renderReviews(); renderReviewHeading(); renderDeal(); renderAnnounce(); renderNewCol(); renderSizes(); }
 
 // ---------- Sizes
 function renderSizes() {
@@ -518,6 +519,93 @@ $("#nc-rows").addEventListener("click", e => {
     if (p && confirm(`Delete “${p.name}”? This can't be undone.`)) { nc.items = nc.items.filter(x => x.id !== p.id); if (persist("Design deleted")) renderNewCol(); }
   }
 });
+
+// ---------- Orders (live from the Google Sheet; last copy is also kept in this browser) ----------
+const KEY_PREFIX = "wallencia_admin_";
+const ORDERS_CACHE = "wallencia_admin_orders_cache";
+const ORDER_STATUSES = ["NEW", "CONFIRMED", "SHIPPED", "DELIVERED", "CANCELLED"];
+let orders = [], ordersSyncedAt = 0, ordersBusy = false;
+try { const c = JSON.parse(localStorage.getItem(ORDERS_CACHE) || "null"); if (c && Array.isArray(c.orders)) { orders = c.orders; ordersSyncedAt = c.at || 0; } } catch (e) {}
+const sheetApi = () => /^https:\/\/script\.google\.com\/.+\/exec$/.test(data.sheetUrl || "") ? data.sheetUrl : "";
+const adminKey = () => localStorage.getItem(KEY_PREFIX + "adminKey") || "";
+const money = n => "Rs. " + Number(n || 0).toLocaleString("en-US");
+const ordersErrText = e => ({
+  nokey: "Set ADMIN_KEY inside the Google script first (see ORDERS-SETUP.txt step 6), then deploy a New version.",
+  badkey: "The Orders key is wrong. It must be exactly the same as ADMIN_KEY in the Google script (Settings > Orders key).",
+  network: "Could not reach Google. Check your internet and the Web app link in Settings.",
+  nolink: "Paste the Google Sheet Web app URL in Settings first.",
+  nokeyhere: "Type your Orders key in Settings first.",
+  unknown: "The Google script did not understand the request. Deploy the NEW script version (ORDERS-SETUP.txt step 7)."
+}[e] || "Could not load orders (" + e + ").");
+
+async function sheetCall(params) {
+  const url = sheetApi(); if (!url) throw "nolink";
+  const key = adminKey(); if (!key) throw "nokeyhere";
+  let j;
+  try { const r = await fetch(url + "?" + new URLSearchParams({ ...params, adminKey: key })); j = await r.json(); } catch (e) { throw "network"; }
+  if (!j || !j.ok) throw (j && j.error) === "unknown action" ? "unknown" : ((j && j.error) || "network");
+  return j;
+}
+async function loadOrders(quiet) {
+  if (ordersBusy) return; ordersBusy = true;
+  const btn = $("#orders-refresh"); btn.disabled = true; btn.textContent = "Loading…";
+  try {
+    const j = await sheetCall({ action: "list" });
+    orders = j.orders || []; ordersSyncedAt = Date.now();
+    try { localStorage.setItem(ORDERS_CACHE, JSON.stringify({ orders, at: ordersSyncedAt })); } catch (e) {}
+    $("#orders-error").textContent = "";
+  } catch (e) { if (!(quiet && (e === "nolink" || e === "nokeyhere") && !orders.length)) $("#orders-error").textContent = ordersErrText(e) + (orders.length ? " Showing the last saved copy." : ""); }
+  ordersBusy = false; btn.disabled = false; btn.textContent = "Refresh"; renderOrders();
+}
+function renderOrders() {
+  const q = $("#order-search").value.trim().toLowerCase(), f = $("#order-filter").value;
+  const cnt = s => orders.filter(o => o.status === s).length;
+  $("#order-stats").innerHTML = [["Total", orders.length, ""], ["New", cnt("NEW"), "new"], ["Confirmed", cnt("CONFIRMED"), "ok"], ["Shipped", cnt("SHIPPED"), "ship"], ["Delivered", cnt("DELIVERED"), "ok"], ["Cancelled", cnt("CANCELLED"), "bad"]]
+    .map(([l, n, c]) => `<div class="stat ${c}"><b>${n}</b><span>${l}</span></div>`).join("");
+  const nNew = cnt("NEW"), badge = $("#orders-badge"); badge.hidden = !nNew; badge.textContent = nNew;
+  $("#orders-sync").textContent = ordersSyncedAt ? "Last updated " + new Date(ordersSyncedAt).toLocaleString() + " · refreshes by itself every minute" : "Orders come straight from your Google Sheet.";
+  const list = orders.filter(o => (f === "all" || o.status === f) && (!q || [o.orderId, o.name, o.phone1, o.phone2, o.email, o.town, o.district, o.address, o.items].join(" ").toLowerCase().includes(q)));
+  const root = $("#orders-list");
+  if (!list.length) { root.innerHTML = `<div class="card"><p class="sub">${orders.length ? "No orders match your search." : "No orders yet. New orders appear here automatically."}</p></div>`; return; }
+  root.innerHTML = list.map(o => {
+    const cancelled = o.status === "CANCELLED", wa = String(o.phone1 || "").replace(/\D/g, "").replace(/^0/, "94");
+    return `<article class="order-card${cancelled ? " is-cancelled" : ""}">
+      <header><div><strong>${esc(o.orderId)}</strong><small>${esc(o.date)}</small></div>
+        <select class="order-status st-${esc(o.status.toLowerCase())}" data-order="${esc(o.orderId)}" aria-label="Order status">${ORDER_STATUSES.map(s => `<option${s === o.status ? " selected" : ""}>${s}</option>`).join("")}</select></header>
+      ${cancelled ? `<p class="cancel-banner">✕ CANCELLED ${o.cancelledBy ? "by " + esc(o.cancelledBy.toLowerCase()) : ""}${o.cancelledAt ? " on " + esc(o.cancelledAt) : (o.updated ? " on " + esc(o.updated) : "")}</p>` : ""}
+      <div class="order-grid">
+        <div><span>Customer</span><b>${esc(o.name)}</b>${o.email ? `<small>${esc(o.email)}</small>` : ""}</div>
+        <div><span>WhatsApp / Mobile</span><b>${wa ? `<a href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">${esc(o.phone1)}</a>` : esc(o.phone1)}</b>${o.phone2 && o.phone2 !== o.phone1 ? `<small>${esc(o.phone2)}</small>` : ""}</div>
+        <div><span>Delivery address</span><b>${esc(o.address)}</b><small>${esc([o.town, o.district].filter(Boolean).join(", "))}</small></div>
+        <div><span>Total</span><b>${money(o.total)}</b><small>Subtotal ${money(o.subtotal)}${o.discount ? " · Discount −" + money(o.discount) : ""}</small></div>
+      </div>
+      <pre class="order-items">${esc(o.items)}</pre>
+    </article>`;
+  }).join("");
+}
+$("#orders-list").addEventListener("change", async e => {
+  const sel = e.target.closest(".order-status"); if (!sel) return;
+  const id = sel.dataset.order, o = orders.find(x => x.orderId === id); if (!o) return;
+  const to = sel.value;
+  if (to === "CANCELLED" && !confirm("Mark order " + id + " as CANCELLED?")) { sel.value = o.status; return; }
+  sel.disabled = true;
+  try { await sheetCall({ action: "setstatus", orderId: id, status: to }); toast("Order " + id + " → " + to); await loadOrders(true); }
+  catch (err) { sel.value = o.status; toast(ordersErrText(err)); }
+  sel.disabled = false;
+});
+$("#orders-refresh").addEventListener("click", () => loadOrders(false));
+$("#order-search").addEventListener("input", renderOrders);
+$("#order-filter").addEventListener("change", renderOrders);
+$("#orders-csv").addEventListener("click", () => {
+  if (!orders.length) { toast("No orders to download yet."); return; }
+  const cols = [["Order ID", "orderId"], ["Date", "date"], ["Name", "name"], ["WhatsApp", "phone1"], ["Mobile", "phone2"], ["Email", "email"], ["Address", "address"], ["Town", "town"], ["District", "district"], ["Items", "items"], ["Subtotal", "subtotal"], ["Discount", "discount"], ["Total", "total"], ["Status", "status"], ["Cancelled At", "cancelledAt"], ["Cancelled By", "cancelledBy"]];
+  const cell = v => { v = String(v ?? ""); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+  const csv = "﻿" + [cols.map(c => cell(c[0])).join(",")].concat(orders.map(o => cols.map(c => cell(o[c[1]])).join(","))).join("\r\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+  a.download = "wallencia-orders-" + new Date().toISOString().slice(0, 10) + ".csv"; a.click(); URL.revokeObjectURL(a.href);
+});
+setInterval(() => { if (!$("#admin").hidden && !document.hidden && !$("#view-orders").hidden) loadOrders(true); }, 60000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("#admin").hidden && !$("#view-orders").hidden) loadOrders(true); });
 
 // Auto sign-in runs last so every function and constant above is ready
 if (sessionStorage.getItem(SESSION_KEY) === "1") showAdmin();

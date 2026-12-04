@@ -29,7 +29,8 @@
     <aside class="sidebar">
       <a class="brand" href="index.html">wallencia<span>.</span></a>
       <nav class="tabs" aria-label="Admin sections">
-        <button class="tab active" data-tab="products">Products</button>
+        <button class="tab active" data-tab="orders">Orders <span class="tab-badge" id="orders-badge" hidden></span></button>
+        <button class="tab" data-tab="products">Products</button>
         <button class="tab" data-tab="hero">Hero slides</button>
         <button class="tab" data-tab="deal">Deal &amp; Countdown</button>
         <button class="tab" data-tab="newcol">New collection</button>
@@ -47,7 +48,23 @@
 
     <main class="panel">
       <!-- PRODUCTS -->
-      <section class="view" id="view-products">
+      <!-- ORDERS -->
+      <section class="view" id="view-orders">
+        <div class="view-head">
+          <div><h1>Orders</h1><p class="sub" id="orders-sync">Orders come straight from your Google Sheet.</p></div>
+          <div class="row-gap"><button class="btn ghost" id="orders-csv" type="button">Download CSV</button><button class="btn dark" id="orders-refresh" type="button">Refresh</button></div>
+        </div>
+        <div class="order-stats" id="order-stats"></div>
+        <div class="order-filters">
+          <input id="order-search" type="search" placeholder="Search name, phone, order ID, town…" aria-label="Search orders">
+          <select id="order-filter" aria-label="Filter by status"><option value="all">All orders</option><option value="NEW">New</option><option value="CONFIRMED">Confirmed</option><option value="SHIPPED">Shipped</option><option value="DELIVERED">Delivered</option><option value="CANCELLED">Cancelled</option></select>
+        </div>
+        <p class="form-error" id="orders-error" role="alert"></p>
+        <div id="orders-list"></div>
+      </section>
+
+      <!-- PRODUCTS -->
+      <section class="view" id="view-products" hidden>
         <div class="view-head">
           <div><h1>Products</h1><p class="sub" id="product-count"></p></div>
           <button class="btn dark" id="add-product">Add product</button>
@@ -216,6 +233,7 @@
           <label>Phone<input data-s="phone"></label>
           <label class="wide">Opening hours<input data-s="hours"></label>
           <label class="wide">Google Sheet web app URL (orders)<input data-s="sheetUrl" placeholder="https://script.google.com/macros/s/.../exec"><small>Customer orders are saved to your Google Sheet through this link. IMPORTANT: also paste the same link into config.js (sheetUrl) and upload that file, otherwise customers\' phones cannot send orders. Steps are in ORDERS-SETUP.txt.</small></label>
+          <label class="wide">Orders key (secret)<input data-k="adminKey" type="password" autocomplete="off" placeholder="the same text as ADMIN_KEY in the Google script"><small>Lets this admin panel read and manage orders from your Google Sheet. Saved only in this browser (it is not in the backup file). Select “Save settings” after typing it.</small></label>
           <div class="wide"><button class="btn ghost" id="test-sheet" type="button">Send test order to sheet</button></div>
         </div>
 

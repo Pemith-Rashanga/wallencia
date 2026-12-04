@@ -6,33 +6,43 @@ function render(){const cart=normalizeDeals(read()),root=document.querySelector(
 function openOrder(cart,t){
   const dlg=document.querySelector("#order-dialog"),form=dlg.querySelector("form"),done=dlg.querySelector(".order-done"),err=dlg.querySelector(".order-error"),btn=form.querySelector(".order-confirm");
   err.textContent="";form.hidden=false;done.hidden=true;
-  dlg.querySelector(".order-total").textContent="Please enter your details to place the order.";
-  dlg.querySelector(".od-product").innerHTML=cart.map(x=>esc(x.name)+" × "+Number(x.qty||1)).join("<br>");
-  dlg.querySelector(".od-total").textContent="Rs. "+t.total.toLocaleString("en-US");
-  if(!form.dataset.towns){WTownPicker(form.elements.district,form.elements.town,dlg.querySelector("#town-list"));form.dataset.towns="1";}
+  const money=x=>"Rs: "+Number(x).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+  const n=cart.reduce((a,x)=>a+Number(x.qty||1),0);
+  dlg.querySelector(".co-items").innerHTML=cart.map(x=>`<div class="co-item"><div class="co-thumb"><img src="${esc(x.image||"")}" alt=""><span class="co-qty">${Number(x.qty||1)}</span></div><div class="co-name">${esc(x.name)}</div><div class="co-price">${money(Number(x.price||0)*Number(x.qty||1))}</div></div>`).join("");
+  dlg.querySelector(".co-sub-label").textContent="Subtotal · "+n+" item"+(n===1?"":"s");
+  dlg.querySelector(".co-sub").textContent=money(t.subtotal);
+  const dl=dlg.querySelector(".co-disc-line");dl.hidden=!t.discount;dlg.querySelector(".co-disc-val").textContent="− "+money(t.discount);
+  dlg.querySelector(".od-total").textContent=money(t.total);
+  const code=dlg.querySelector(".co-code"),apply=dlg.querySelector(".co-apply"),cmsg=dlg.querySelector(".co-code-msg");code.value="";cmsg.textContent="";apply.disabled=true;
+  code.oninput=()=>{apply.disabled=!code.value.trim();cmsg.textContent="";};
+  apply.onclick=()=>{cmsg.textContent="This discount code is not valid.";};
   dlg.showModal();
   dlg.querySelector(".order-cancel").onclick=()=>dlg.close();
   dlg.querySelector(".order-close").onclick=()=>{dlg.close();render();};
   form.onsubmit=async e=>{
     e.preventDefault();
     const f=new FormData(form),v=k=>String(f.get(k)||"").trim(),ph=/^\+?[\d\s-]{9,15}$/;
-    if(!v("name")||!v("address")||!v("district")||!v("town")){err.textContent="Please fill in your name, address, district and town.";return;}
-    if(!ph.test(v("phone2"))){err.textContent="Please enter a valid mobile number.";return;}
-    if(!ph.test(v("phone1"))){err.textContent="Please enter a valid WhatsApp number.";return;}
+    if(!v("first")||!v("address")||!v("district")||!v("city")){err.textContent="Please fill in your first name, address, district and city.";return;}
+    if(!ph.test(v("phone"))){err.textContent="Please enter a valid phone number.";return;}
+    if(v("phone2")&&!ph.test(v("phone2"))){err.textContent="Please enter a valid second phone number.";return;}
     if(v("email")&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v("email"))){err.textContent="Please enter a valid email address.";return;}
     if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(data.sheetUrl||"")){err.textContent="Ordering is not available right now. Please contact us on WhatsApp.";return;}
-    const orderId="W-"+Date.now().toString(36).toUpperCase();
-    const payload={orderId,date:new Date().toLocaleString("en-GB",{timeZone:"Asia/Colombo"}),name:v("name"),phone1:v("phone1"),phone2:v("phone2"),address:v("address"),email:v("email"),district:v("district"),town:v("town"),
+    const orderId=WCancel.newOrderId(),token=WCancel.newToken();
+    const payload={orderId,token,name:(v("first")+" "+v("last")).trim(),phone1:v("phone"),phone2:v("phone2")||v("phone"),address:v("address")+(v("postal")?", "+v("postal"):""),email:v("email"),district:v("district"),town:v("city"),
       items:cart.map(x=>`${x.name} x${x.qty}${x.dealEnd?" (deal price)":""} - Rs. ${(x.price*x.qty).toLocaleString("en-US")}`).join("\n"),subtotal:t.subtotal,discount:t.discount,total:t.total};
     btn.disabled=true;btn.textContent="PLACING ORDER...";err.textContent="";
     try{
       await fetch(data.sheetUrl,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(payload)});
       // The POST above is "blind" (browser hides the reply), so ask the sheet if the order really arrived.
-      const seen=await verifyOrder(orderId,v("phone1"));
+      const seen=await verifyOrder(orderId,token);
       if(seen===false){err.textContent="Your order did not reach us. Please check your internet and press CONFIRM ORDER again.";btn.disabled=false;btn.textContent="CONFIRM ORDER";return;}
-      saveLocalOrder({orderId,date:payload.date,items:payload.items,total:t.total,phone1:v("phone1"),status:"New"});
+      saveLocalOrder({orderId,token,date:(seen&&seen.date)||"",items:payload.items,total:t.total,status:(seen&&seen.status)||"NEW",createdAt:(seen&&seen.createdAt)||0,expiresAt:(seen&&seen.expiresAt)||0});
       write([]);document.querySelectorAll(".cart-count").forEach(c=>c.textContent="0");
       form.reset();form.hidden=true;done.hidden=false;dlg.querySelector(".order-id").textContent=orderId;
+      dlg.querySelector(".order-token").textContent=WCancel.prettyToken(token);
+      const rem=dlg.querySelector(".policy-remaining"),exp=seen&&seen.expiresAt?seen.expiresAt:"";rem.dataset.expires=exp;rem.dataset.state="";rem.classList.remove("is-expired");
+      rem.textContent=exp?WCancel.remainingLabel(exp).text:"You have 24 hours from now to cancel this order.";
+      WCancel.startTicker();
     }catch(_){err.textContent="Could not place the order. Check your internet and try again.";}
     btn.disabled=false;btn.textContent="CONFIRM ORDER";
   };
@@ -41,13 +51,12 @@ function openOrder(cart,t){
 // Remember this customer's orders in their browser so they can see / cancel them on orders.html
 const ORDERS_KEY="wallencia_orders_v1";
 function saveLocalOrder(o){try{const l=JSON.parse(localStorage.getItem(ORDERS_KEY)||"[]");l.unshift(o);localStorage.setItem(ORDERS_KEY,JSON.stringify(l.slice(0,50)))}catch(e){}}
-// true = found in sheet, false = sheet answered "not found", null = could not check (then we trust the send)
-async function verifyOrder(id,phone){
+// object = found in sheet (has the server time + cancel deadline), false = sheet answered "not found", null = could not check (then we trust the send)
+async function verifyOrder(id,token){
   for(let i=0;i<3;i++){
     try{
-      const r=await fetch(data.sheetUrl+"?action=status&orderId="+encodeURIComponent(id)+"&phone="+encodeURIComponent(phone));
-      const j=await r.json();
-      if(j&&j.ok&&j.found)return true;
+      const j=await WCancel.status(data.sheetUrl,id,token);
+      if(j&&j.ok&&j.found)return j;
       if(!(j&&j.ok))return null;
     }catch(e){return null;}
     await new Promise(r=>setTimeout(r,900));
